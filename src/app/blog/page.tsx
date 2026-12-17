@@ -1,6 +1,11 @@
 import Link from 'next/link';
 import { getAllPosts } from '@/lib/blog';
 
+export const metadata = {
+  title: 'Blog — Sir',
+  description: 'Read development notes and updates from Sir.',
+};
+
 export default function BlogPage() {
   const posts = getAllPosts();
 

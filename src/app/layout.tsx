@@ -5,6 +5,8 @@ import { SiteNavigation } from "@/components/SiteNavigation";
 import styles from "./home.module.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://www.sir.sh'),
+  alternates: { canonical: './' },
   title: "sir.sh - AI-Powered Task Runner",
   description: "A local-first workflow/task runner built on Laravel Zero. Define, share, and execute complex development workflows with AI assistance.",
   icons: {

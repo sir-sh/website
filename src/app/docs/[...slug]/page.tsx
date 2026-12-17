@@ -10,6 +10,12 @@ export async function generateStaticParams() {
   return (await getAllDocs()).map((doc) => ({ slug: doc.slug.split('/') }));
 }
 
+export async function generateMetadata({ params }: PageProps) {
+  const { slug } = await params;
+  const doc = (await getAllDocs()).find(entry => entry.slug === slug.join('/'));
+  return doc ? { title: doc.title + ' — Sir documentation', description: doc.excerpt } : {};
+}
+
 export default async function DocPage({ params }: PageProps) {
   const { slug } = await params;
   const doc = await getDocFile(slug);
