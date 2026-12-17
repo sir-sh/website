@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { getAllSpecs, specStatusStyles } from "@/lib/content";
 
+export const metadata = {
+  title: 'Specifications — Sir',
+  description: 'Explore the design and behavior of Sir and its workflow engine.',
+};
+
 export default async function SpecsPage() {
   const specs = await getAllSpecs();
 

@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { getAllDocs } from "@/lib/content";
 
+export const metadata = {
+  title: 'Documentation — Sir',
+  description: 'Install Sir and learn how to run local workflows.',
+};
+
 export default async function DocsPage() {
   const docs = await getAllDocs();
   const quickStart = docs.find((doc) => doc.slug === 'QUICKSTART');

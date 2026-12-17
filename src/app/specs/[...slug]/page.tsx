@@ -10,6 +10,15 @@ export async function generateStaticParams() {
   return (await getAllSpecs()).map((spec) => ({ slug: spec.slug.split('/') }));
 }
 
+export async function generateMetadata({ params }: PageProps) {
+  const { slug } = await params;
+  const spec = await getSpec(slug.join('/'));
+  return spec ? {
+    title: spec.id + ' ' + spec.name + ' — Sir',
+    description: 'Read the Sir specification for ' + spec.name + ', including requirements and expected behavior.',
+  } : {};
+}
+
 export default async function SpecDetailPage({ params }: PageProps) {
   const { slug } = await params;
   const spec = await getSpec(slug.join('/'));
