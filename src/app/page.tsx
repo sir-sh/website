@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { SirPortrait } from '@/components/SirPortrait';
+import { Briefing } from '@/components/Briefing';
 import { SymbolIcon } from '@/components/Symbol';
 import Link from 'next/link';
 import { DashboardPreview } from '@/components/DashboardPreview';
@@ -45,10 +45,7 @@ export default function Home() {
           </div>
           <small>The free CLI runs workflows on Linux and macOS. Voice and agent delegation are in preview.</small>
         </div>
-        <div className={styles.portrait}>
-          <SirPortrait priority />
-          <a href="#demo"><span className={styles.signal} aria-hidden="true"><i /><i /><i /><i /><i /></span>“Sir, what needs my attention today?”</a>
-        </div>
+        <Briefing />
       </section>
 
       <DashboardPreview />

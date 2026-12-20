@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { SirPortrait } from './SirPortrait';
 import { SymbolIcon } from './Symbol';
 import type registry from '@/content/workflows.json';
 
@@ -26,7 +27,8 @@ function InstallCommand({ name, status, onCopy }: { name: string; status: string
   );
 }
 
-export function WorkflowSearch({ workflows, pieces }: { workflows: Workflows; pieces: Piece[] }) {
+export function WorkflowSearch({ workflows, pieces, children }: { children: React.ReactNode; workflows: Workflows; pieces: Piece[] }) {
+  const [searching, setSearching] = useState(false);
   const [kind, setKind] = useState('all');
   const [query, setQuery] = useState('');
   const [feedback, setFeedback] = useState<{ name: string; text: string }>();
@@ -62,10 +64,14 @@ export function WorkflowSearch({ workflows, pieces }: { workflows: Workflows; pi
 
   return (
     <>
+      <header className="section-lead registry-lead">
+        {children}
+        <SirPortrait priority phase={searching ? 'listening' : query || kind !== 'all' ? 'result' : 'idle'} />
+      </header>
       <label className="sr-only" htmlFor="find-workflow">Search the registry</label>
       <div className="registry-query">
         <SymbolIcon name="search" />
-        <input id="find-workflow" type="search" value={query} onChange={event => setQuery(event.target.value)}
+        <input id="find-workflow" type="search" onFocus={() => setSearching(true)} onBlur={() => setSearching(false)} value={query} onChange={event => setQuery(event.target.value)}
           placeholder="Search the registry" />
         {query && <button type="button" className="content-link cursor-pointer" onClick={() => setQuery('')}>Clear</button>}
       </div>
