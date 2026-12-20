@@ -96,12 +96,11 @@ html[data-motion-paused] .registry-entry:hover { transform:none; }
 .registry-command button:hover { background:#142c53; }
 @media(max-width:750px) {
   .section-lead { grid-template-columns:minmax(0,1fr); margin-top:0; gap:0; }
-  .section-lead .sir-portrait { display:none; }
   .registry-tools [role=group] { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; }
   .registry-tools button { padding:10px 6px; font-size:.9rem; }
-  .registry-lead { position:relative; }
-  .registry-lead h1 { padding-right:86px; font-size:clamp(28px,8.4vw,40px); margin-block:12px 24px; }
-  .registry-lead .sir-portrait { display:block; position:absolute; width:92px; top:-11px; right:0; pointer-events:none; }
+  .section-lead { position:relative; }
+  .section-lead h1 { padding-right:86px; font-size:clamp(28px,8.4vw,40px); margin-block:12px 24px; }
+  .section-lead .sir-portrait { display:block; position:absolute; width:92px; top:-11px; right:0; pointer-events:none; }
   .registry-query { padding:0 11px; gap:8px; }
   .registry-query input { font-size:16px; }
 }

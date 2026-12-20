@@ -17,8 +17,15 @@ const cues = [
 export function Briefing() {
   const view = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
+  const [announcement, announce] = useState('');
   const motion = useMotion();
   const [phase, label, line, duration] = cues[index];
+
+  function advance() {
+    const next = duration ? index + 1 : 0;
+    setIndex(next);
+    announce(cues[next][1] + '. ' + cues[next][2]);
+  }
 
   // Run once, silently. Count only the time Sir is actually in view.
   useEffect(() => {
@@ -36,7 +43,10 @@ export function Briefing() {
       }
       if (!visible || document.hidden) return;
       started = performance.now();
-      timer = window.setTimeout(() => setIndex(index + 1), remaining);
+      timer = window.setTimeout(() => {
+        announce('');
+        setIndex(index + 1);
+      }, remaining);
     }
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.intersectionRatio >= 0.45;
@@ -64,7 +74,8 @@ export function Briefing() {
           <span className={styles.cue}>Demo · {label}</span>
           <div>{line}</div>
         </div>
-        <button type="button" onClick={() => setIndex(duration ? index + 1 : 0)}
+        <span className="sr-only" role="status" aria-atomic="true">{announcement}</span>
+        <button type="button" onClick={advance}
           aria-label={duration ? 'Next briefing step' : 'Replay briefing'}>
           <span aria-hidden="true">{duration ? '→' : '↻'}</span>
         </button>
