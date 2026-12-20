@@ -72,7 +72,7 @@ export function Conversation() {
   function remove(id: Widget) {
     cancel();
     const widgets = demo.widgets.filter(item => item !== id);
-    setDemo({ ...demo, widgets, topic: widgets[0] });
+    setDemo({ ...demo, widgets, topic: widgets[0], offer: undefined });
     input.current?.focus({ preventScroll: true });
   }
 
