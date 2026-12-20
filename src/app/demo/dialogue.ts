@@ -146,9 +146,13 @@ export function respond(previous: Demo, message: string): Demo {
   const compare = /\b(compar\w*|versus|vs|difference|both weeks|how much more)\b/.test(q);
   const period: Period = /\b(today|daily|day)\b/.test(q) ? 'today' : /\bmonth(ly)?\b/.test(q) ? 'month' :
     /\b(last|previous) week\b/.test(q) && !compare && !q.includes('this week') ? 'previous' : 'week';
-  const calendarPeriod = /^(?:(?:and|what about|how about|for) )*(?:(?:last|this|previous|next) )?(?:week|month|year|yesterday|tomorrow)$/.test(q);
-  if (!matches.length && state.topic === 'calendar' && calendarPeriod && !compare && !/\bhow much\b/.test(q)) {
-    matches.push('calendar');
+  // The focused widget owns date follow-ups. A secondary chart should not
+  // take over a calendar question just because it also understands dates.
+  if (!matches.length && state.topic === 'calendar' && !compare && !/\bhow much\b/.test(q)) {
+    if (/\b(week|month|year|yesterday|tomorrow)\b/.test(q))
+      return reply('I only have today’s sample calendar. Your next meeting is a design review at 10 AM.', ['Add my inbox', 'Give me a briefing']);
+    if (/\b(next|when|today)\b/.test(q))
+      return reply('Your next event is today’s design review with Mia at 10 AM.', ['Add my inbox', 'Schedule a briefing']);
   }
   if (!matches.length && (compare || /\b(week|weekly|last week|month|monthly|how much)\b/.test(q) ||
       (state.widgets.includes('earnings') && period === 'today'))) matches.push('earnings');
@@ -174,8 +178,6 @@ export function respond(previous: Demo, message: string): Demo {
     }
   } else if (matches.length) {
     show(matches, add);
-  } else if (state.topic === 'calendar' && /\b(next|when|today)\b/.test(q)) {
-    return reply('Your next event is today’s design review with Mia at 10 AM.', ['Add my inbox', 'Schedule a briefing']);
   } else if (/^(hello|hey|hi|good evening|thanks|thank you)\b/.test(q)) {
     return reply('At your service. Would you like a morning briefing or a look at your earnings?');
   } else {

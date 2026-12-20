@@ -117,3 +117,12 @@ test('briefing supports earnings questions and keeps related widgets for today',
   assert.equal(earnings.topic, 'earnings');
   assert.match(earnings.answer, /5,280/);
 });
+
+test('date follow-ups use the active calendar even with an earnings chart', () => {
+  const calendar = respond(start, 'Show my calendar');
+  assert.match(respond(calendar, 'What’s on next week?').answer, /calendar/);
+  const both = respond(respond(start,'Show earnings'), 'Add my calendar');
+  const next = respond(both,'What’s next today?');
+  assert.deepEqual(next.widgets, both.widgets);
+  assert.match(next.answer, /design review/);
+});
