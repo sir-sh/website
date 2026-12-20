@@ -97,7 +97,7 @@ export function DashboardPreview() {
     speech.voice = voice;
     speech.lang = voice.lang;
     speech.onboundary = () => {
-      if (current.current === speech) window.dispatchEvent(new Event('sir-demo-word'));
+      if (current.current === speech) window.dispatchEvent(new Event('sir-word'));
     };
     speech.onend = speech.onerror = (event: SpeechSynthesisEvent) => {
       if (current.current !== speech) return;

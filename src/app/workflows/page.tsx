@@ -1,7 +1,6 @@
 import { WorkflowSearch, type Piece } from '@/components/WorkflowSearch';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { SirPortrait } from '@/components/SirPortrait';
 import registry from '@/content/workflows.json';
 
 export const metadata: Metadata = {
@@ -12,7 +11,7 @@ export const metadata: Metadata = {
 export default function WorkflowsPage() {
   return (
     <div className="content-page max-w-6xl mx-auto px-4 sm:px-6">
-      <header className="section-lead registry-lead">
+      <WorkflowSearch workflows={registry.workflows} pieces={('pieces' in registry ? registry.pieces : []) as Piece[]}>
         <div>
           <h1>Sir Registry</h1>
           <p className="content-muted mt-3">
@@ -30,10 +29,7 @@ export default function WorkflowsPage() {
             </a>
           </nav>
         </div>
-        <SirPortrait priority />
-      </header>
-
-      <WorkflowSearch workflows={registry.workflows} pieces={('pieces' in registry ? registry.pieces : []) as Piece[]} />
+      </WorkflowSearch>
     </div>
   );
 }
