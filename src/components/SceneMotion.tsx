@@ -28,7 +28,7 @@ export function useMotion() {
 export function SceneMotion() {
   const path = usePathname();
   const mode = useMotion();
-  if (!['/', '/remote', '/workflows'].includes(path)) return null;
+  if (!['/', '/demo', '/remote', '/workflows'].includes(path)) return null;
   const playing = mode === 'active';
   const label = playing ? 'Pause motion' : 'Resume motion';
   return (

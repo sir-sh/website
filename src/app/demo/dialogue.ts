@@ -1,0 +1,162 @@
+// Public demo only. A turn selects local fixtures and never invokes the CLI or a provider.
+export const titles = {
+  earnings: 'Stripe earnings', calendar: 'Calendar', inbox: 'Inbox', workflows: 'Workflow runs',
+  agents: 'Agent team', release: 'Release notes', devices: 'Remote devices', registry: 'Registry',
+  vault: 'Vault', github: 'GitHub', routine: 'Daily briefing',
+};
+
+export type Widget = keyof typeof titles;
+export const sales = {
+  today: { label: 'Today', points: [95, 120, 176, 168, 173, 110], labels: ['8a','10a','12p','2p','4p','6p'] },
+  week: { label: 'This week', points: [630, 780, 690, 850, 728, 760, 842], labels: ['M','T','W','T','F','S','S'] },
+  previous: { label: 'Last week', points: [560, 610, 700, 740, 670, 690, 740], labels: ['M','T','W','T','F','S','S'] },
+  month: { label: 'This month', points: [3990, 4250, 4710, 5280], labels: ['W1','W2','W3','W4'] },
+};
+export type Period = keyof typeof sales;
+export const dollars = (amount: number) => '$' + amount.toLocaleString('en-US');
+export const total = (period: Period) => sales[period].points.reduce((sum, n) => sum + n, 0);
+export const gain = total('week') - total('previous');
+export const percent = Math.round(gain / total('previous') * 100);
+
+export type Demo = {
+  widgets: Widget[];
+  topic?: Widget;
+  period: Period;
+  fixed: boolean;
+  scheduled: boolean;
+  drafted: boolean;
+  answer: string;
+  suggestions: string[];
+};
+
+export const start: Demo = {
+  widgets: [], period: 'week', fixed: false, scheduled: false, drafted: false,
+  answer: 'What can I show you?',
+  suggestions: ['Show Stripe earnings', 'Give me a briefing', 'Check my workflows'],
+};
+
+function describe(topic: Widget, state: Demo): [string, string[]] {
+  switch (topic) {
+    case 'earnings': {
+      const amount = dollars(total(state.period));
+      const extra = state.period === 'week' ? ' That’s ' + dollars(gain) + ' more than last week.' : '';
+      return ['Stripe brought in ' + amount + ' ' + sales[state.period].label.toLowerCase() + '.' + extra,
+        [state.period === 'week' ? 'Compare both weeks' : 'This week', 'Add my calendar', 'Schedule a briefing']];
+    }
+    case 'calendar': return ['Your next meeting is a design review at 10. You have 90 minutes free before lunch.', ['Add my inbox', 'What’s next?', 'Show my agents']];
+    case 'inbox': return ['Two unread messages. Mia needs your feedback before the design review.', ['Add my calendar', 'Show GitHub', 'Check workflows']];
+    case 'workflows': return state.fixed
+      ? ['All three workflows passed. The test runner is back in place.', ['Show GitHub', 'Draft release notes', 'View registry']]
+      : ['Two workflows passed. The release check needs attention. Want me to retry it?', ['Why did it fail?', 'Retry it', 'Show my agents']];
+    case 'agents': return ['Scout checks the changes, Editor prepares the draft and Reviewer checks it. Want to see them work on release notes?', ['Draft release notes', 'Show GitHub', 'Add workflows']];
+    case 'release': return [state.drafted ? 'Scout found two fixes and a faster startup. Editor has a draft ready for you. Nothing was published.' : 'I can delegate the release notes to the team. Shall I draft them?', [state.drafted ? 'Show GitHub' : 'Draft release notes', 'Show my agents', 'Check workflows']];
+    case 'devices': return ['Your studio Mac is online with 26 gigabytes free. The gateway lets you check on it from your phone.', ['Show workflows', 'Add GitHub', 'How does the vault work?']];
+    case 'registry': return ['The registry has reusable workflows, integrations and widgets. I can show you a release check or a Stripe chart.', ['Show workflows', 'Show Stripe earnings', 'Show agents']];
+    case 'vault': return ['The vault gives a workflow access to the connection it needs. In this demo all connections are imaginary.', ['View registry', 'Show my devices', 'Show Stripe earnings']];
+    case 'github': return [state.fixed ? 'Both pull requests are ready for review.' : 'You have two open pull requests. The release check is blocking one of them.', ['Check workflows', 'Draft release notes', 'Add my calendar']];
+    case 'routine': return [state.scheduled ? 'Your demo briefing is set for 8 each morning. It lasts only for this visit.' : 'I can add a daily 8 AM briefing to this demo. Shall I?', [state.scheduled ? 'Cancel briefing' : 'Schedule a briefing', 'Show my calendar', 'Show workflows']];
+  }
+}
+
+const patterns: [Widget, RegExp][] = [
+  ['earnings', /\b(stripe|earnings?|earned|sales|money|revenue|income|finance|profit|payouts?|payments?|made|did i make|did we make|financial)\b/],
+  ['calendar', /\b(calendar|agenda|meetings?|appointments?|events?|schedule|plans?|free time)\b/],
+  ['inbox', /\b(emails?|e mails?|mail|inbox|messages?|unread)\b/],
+  ['github', /\b(git ?hub|git|prs?|pull requests?|repositories|repos?|commits?|code changes?)\b/],
+  ['workflows', /\b(work ?flows?|checks|release check|runs|failures?|failed|failing|attention|errors?|jobs?|automations?)\b/],
+  ['agents', /\b(agents?|team|delegat\w*|codex|claude|scout|editor|reviewer)\b/],
+  ['release', /\b(release notes?|changelog|draft)\b/],
+  ['devices', /\b(gateway|remote|devices?|laptop|computer|phone|mac|disk|storage|space)\b/],
+  ['registry', /\b(registry|integrations?|plugins?|pieces|catalog)\b/],
+  ['vault', /\b(vault|secrets?|credentials?|passwords?)\b/],
+  ['routine', /\b(routines?|briefing)\b/],
+];
+
+export function isReset(message: string) {
+  return /^(sir[, ]+)?(reset|start over|restart)( demo)?[.?!]*$/i.test(message.trim());
+}
+
+export function respond(previous: Demo, message: string): Demo {
+  const q = message.toLowerCase().replace(/^(?:hey\s+)?sir\b[, ]*/, '').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const state = { ...previous };
+  const reply = (answer: string, suggestions = start.suggestions): Demo => ({ ...state, answer, suggestions });
+  const show = (ids: Widget[], keep = false) => {
+    state.widgets = Array.from(new Set([...ids, ...(keep ? state.widgets : [])])).slice(0, 4);
+    state.topic = ids[0];
+  };
+  if (isReset(q)) return start;
+  if (/\b(hide (all |my |the )?widgets|clear (the )?(screen|dashboard|widgets)|focus mode|just sir)\b/.test(q)) {
+    show([]);
+    return reply('I’ve put the widgets away. What’s next?');
+  }
+  if (/\b(send|publish|merge|delete|pay|transfer|deploy|buy|purchase)\b/.test(q))
+    return reply('I can only demonstrate features with sample data. I can show a draft or walk you through a workflow.', ['Draft release notes', 'Show workflows', 'View registry']);
+
+  const add = /\b(add|alongside|also|next to|as well|beside|keep|include|too)\b/.test(q);
+  const yes = /^(yes|sure|please|go ahead|do it|ok|okay)( please| do it)?$/.test(q);
+  if (/\b(yesterday|last month|last year|this year|tomorrow)\b/.test(q))
+    return reply('I only have sample figures for today, this week, last week and this month. Which would you like?', ['Show earnings today', 'Compare both weeks', 'Show monthly earnings']);
+  if (/\b(who are you|what (can you|do you|is sir)|how (can you|does (sir|this))|features|help|show me around)\b/.test(q)) {
+    return reply('I’m Sir, your digital butler. Try a morning briefing, ask me to compare Stripe sales, or have my agents draft release notes.', ['Give me a briefing', 'Compare Stripe sales', 'Draft release notes']);
+  }
+  const matches = patterns.filter(([, pattern]) => pattern.test(q)).map(([id]) => id);
+  if (/\b(remove|hide|close|dismiss)\b/.test(q)) {
+    const remove = matches.length ? matches : [state.topic];
+    state.widgets = state.widgets.filter(id => !remove.includes(id));
+    state.topic = state.widgets[0];
+    return reply('Here’s your updated view.');
+  }
+  if ((/\b(briefing|routine|daily report)\b/.test(q) && /\b(schedule|set|every|daily|automate|cancel|stop)\b/.test(q)) || (yes && state.topic === 'routine')) {
+    state.scheduled = !/\b(cancel|stop)\b/.test(q);
+    show(['routine'], true);
+    if (!state.scheduled) return reply('I’ve switched off the demo briefing.', ['Schedule a briefing', 'Show my calendar']);
+    return reply(...describe('routine', state));
+  }
+  if (/\b(brief( me|ing)?|overview|my day|good morning|start my day|today s overview)\b/.test(q)) {
+    show(['calendar','inbox','workflows']);
+    return reply('Design review is at 10. Mia is waiting for feedback.' + (state.fixed ? ' All checks passed.' : ' One release check failed.'),
+      [state.fixed ? 'Show GitHub' : 'Retry the failed check', 'Add Stripe earnings', 'Schedule a briefing']);
+  }
+  if (/\b(retry|rerun|re run|try again|fix it|fix the check|fix that)\b/.test(q) || (yes && state.topic === 'workflows')) {
+    state.fixed = true;
+    show(['workflows'], true);
+    return reply('I restored the missing test runner in the demo and reran the release check. All three passed.', ['Show GitHub', 'Draft release notes']);
+  }
+  if (/\b(why|what went wrong|what happened|details)\b/.test(q) && (matches.includes('workflows') || state.widgets.includes('workflows'))) {
+    show(['workflows'], true);
+    return reply('The release check couldn’t find the test runner.' + (state.fixed ? ' The retry passed.' : ' I can restore it and retry the check.'), [state.fixed ? 'Show GitHub' : 'Retry it', 'Show my agents']);
+  }
+  if (matches.includes('release') || (/\b(delegat\w*|ask the team)\b/.test(q) && /\b(release|notes)\b/.test(q)) || (yes && (state.topic === 'agents' || state.topic === 'release'))) {
+    state.drafted = true;
+    show(['release','agents'], add);
+    return reply(...describe('release', state));
+  }
+  const compare = /\b(compar\w*|versus|vs|difference|both weeks|how much more)\b/.test(q);
+  const period: Period = /\b(today|daily|day)\b/.test(q) ? 'today' : /\bmonth(ly)?\b/.test(q) ? 'month' :
+    /\b(last|previous) week\b/.test(q) && !compare && !q.includes('this week') ? 'previous' : 'week';
+  if (!matches.length && (compare || /\b(week|weekly|last week|month|monthly|how much)\b/.test(q) ||
+      (state.widgets.includes('earnings') && period === 'today'))) matches.push('earnings');
+  if (!matches.length && !state.topic && /\b(today|whats next)\b/.test(q)) matches.push('calendar');
+  if (/\b(compare|vs|versus)\b/.test(q) && /\b(month|monthly|day|today|daily)\b/.test(q)) {
+    return reply('I can compare this week with last week, or show one period at a time.', ['Compare both weeks', 'Show earnings today', 'Show monthly earnings']);
+  }
+  if (matches.includes('earnings')) {
+    state.period = period;
+    show(['earnings', ...matches], add || (state.widgets.includes('earnings') && matches.length === 1));
+    if (compare) {
+      state.period = 'week';
+      return reply('This week brought in ' + dollars(total('week')) + ' against ' + dollars(total('previous')) + ' last week. That’s up ' + percent + ' percent.', ['Today only', 'Show monthly earnings', 'Add workflows']);
+    }
+  } else if (matches.length) {
+    show(matches, add);
+  } else if (state.topic === 'calendar' && /\b(next|when|today)\b/.test(q)) {
+    return reply('Your next event is today’s design review with Mia at 10 AM.', ['Add my inbox', 'Schedule a briefing']);
+  } else if (/^(hello|hey|hi|good evening|thanks|thank you)\b/.test(q)) {
+    return reply('At your service. Would you like a morning briefing or a look at your earnings?');
+  } else {
+    return reply('I’m a guided demo. I can show Stripe, your calendar, agents, workflows and more. What would you like to see?', ['Give me a briefing', 'Show agents', 'View registry']);
+  }
+  if (state.widgets.length > 1 && matches.length > 1)
+    return reply('Here are ' + state.widgets.map(id => titles[id]).join(', ') + '.', ['Add workflows', 'Show Stripe earnings', 'Hide widgets']);
+  return state.topic ? reply(...describe(state.topic, state)) : start;
+}

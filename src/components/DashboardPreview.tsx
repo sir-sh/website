@@ -120,8 +120,8 @@ export function DashboardPreview() {
   return (
     <section className={styles.demo} id="demo" aria-labelledby="demo-title">
       <div>
-        <div className={styles.label}>Interactive preview</div>
-        <h2 id="demo-title">Ask Sir.</h2>
+        <div className={styles.label}>Guided tour</div>
+        <h2 id="demo-title">Follow a task.</h2>
         <div className={styles.scenarios} role="group" aria-label="Sample requests">
           {scenarios.map(({ name }, index) =>
             <button type="button" key={name} onClick={() => show(index, 0)} aria-pressed={selected === index}>
@@ -131,7 +131,7 @@ export function DashboardPreview() {
         </div>
       </div>
       <div className={styles.player}>
-        <div className={styles.label}>Sample data · No microphone or AI used</div>
+        <div className={styles.label}>Sample data · <Link href="/demo" className="content-link">Talk to Sir instead</Link></div>
         <ol aria-label="Demo stages">
           {phases.map((title, index) =>
             <li key={title}>

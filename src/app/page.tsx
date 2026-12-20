@@ -38,12 +38,12 @@ export default function Home() {
         <div>
           <div className={styles.label}><i /> Local workspace preview</div>
           <h1 id="headline">Meet Sir.<br /><em>Your digital <br />butler.</em></h1>
-          <p>Talk or type to one assistant. Sir finds a workflow, hands tasks to your agents and brings back the results.</p>
+          <p>Ask by voice or text. Watch Sir bring up widgets, delegate to agents and walk you through the results.</p>
           <div className={styles.links}>
-            <Link href="/docs/QUICKSTART" className={styles.primary}>Install Sir for free <span aria-hidden="true">↗</span></Link>
-            <Link href="#demo" className={styles.secondary}><SymbolIcon name="play" /> Try the demo</Link>
+            <Link href="/demo" className={styles.primary}><SymbolIcon name="mic" /> Talk to Sir</Link>
+            <Link href="#demo" className={styles.secondary}><SymbolIcon name="play" /> Guided tour</Link>
           </div>
-          <small>The free CLI runs workflows on Linux and macOS. Voice and agent delegation are in preview.</small>
+          <small>Try the demo with sample data. No installation or sign-in required.</small>
         </div>
         <Briefing />
       </section>

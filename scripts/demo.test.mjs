@@ -1,0 +1,64 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { start, respond, total, titles } from '../src/app/demo/dialogue.ts';
+
+test('voice punctuation and follow-ups share the chart and its totals', () => {
+  const earnings = respond(start, 'Hey Sir, check this week’s Stripe earnings.');
+  assert.deepEqual(earnings.widgets, ['earnings']);
+  assert.equal(total('week'), 5280);
+  assert.match(earnings.answer, /\$5,280/);
+  const comparison = respond(earnings, 'How does that compare with last week?');
+  assert.match(comparison.answer, /\$4,710.*12 percent/);
+  const today = respond(comparison, 'And today?');
+  assert.equal(today.period, 'today');
+  assert.match(today.answer, /\$842/);
+  const added = respond(today, 'Add my calendar too.');
+  assert.deepEqual(added.widgets, ['calendar', 'earnings']);
+  assert.equal(added.period, 'today');
+  assert.deepEqual(respond(added, 'remove my calendar').widgets, ['earnings']);
+  assert.equal(respond(added, 'Hide widgets').widgets.length, 0);
+});
+
+test('a simulated retry updates the board, without mutating earlier state', () => {
+  const initial = respond(start, 'Give me a briefing');
+  assert.deepEqual(initial.widgets, ['calendar','inbox','workflows']);
+  const board = respond(initial, 'Add Stripe earnings');
+  assert.equal(board.widgets.length, 4);
+  const reason = respond(board, 'Why did it fail?');
+  assert.match(reason.answer, /test runner/);
+  const retry = respond(reason, 'Yes, please!');
+  assert.equal(retry.fixed, true);
+  assert.match(respond(retry,'show GitHub').answer, /Both/);
+  assert.equal(initial.fixed, false);
+  assert.equal(respond(retry, 'start over'), start);
+});
+
+test('feature selection, delegation and daily briefing are local state', () => {
+  for (const [q, id] of [
+    ['Check email','inbox'], ['How much disk space is left?', 'devices'], ['Show my workflows','workflows'],
+    ['Show pull requests', 'github'], ['Check the vault','vault'], ['Show integrations', 'registry'],
+    ['Check my calendar','calendar'], ['Show my team','agents'],
+  ]) assert.deepEqual(respond(start,q).widgets, [id]);
+  const release = respond(respond(start, 'show me the team'), 'yes');
+  assert.deepEqual(release.widgets, ['release','agents']);
+  assert.equal(release.drafted, true);
+  const routine = respond(release, 'Schedule a briefing');
+  assert.equal(routine.scheduled, true);
+  assert.equal(respond(routine,'Cancel briefing').scheduled, false);
+  assert.equal(respond(release, 'Publish this release').drafted, true);
+  assert.match(respond(release, 'Send an email').answer, /sample data/);
+});
+
+test('suggested turns stay bounded, with no arbitrary widget content', () => {
+  for (const name of Object.values(titles)) {
+    const state = respond(start, 'Show me ' + name);
+    for (const q of state.suggestions) {
+      const next = respond(state, q);
+      assert.ok(next.widgets.length <= 4);
+      assert.equal(new Set(next.widgets).size, next.widgets.length);
+      assert.ok(next.widgets.every(id => Object.hasOwn(titles,id)));
+      assert.doesNotMatch(next.answer, /I’m a guided demo/);
+    }
+  }
+  assert.doesNotMatch(respond(start,'<img onload="anything">').answer, /onload/);
+});

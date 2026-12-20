@@ -6,6 +6,7 @@ import styles from '@/app/home.module.css';
 
 const links = [
   { href: '/', label: 'Home' },
+  { href: '/demo', label: 'Demo' },
   { href: '/product', label: 'Product' },
   { href: '/workflows', label: 'Registry' },
   { href: '/remote', label: 'Gateway' },
