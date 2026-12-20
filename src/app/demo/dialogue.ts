@@ -146,7 +146,7 @@ export function respond(previous: Demo, message: string): Demo {
   const compare = /\b(compar\w*|versus|vs|difference|both weeks|how much more)\b/.test(q);
   const period: Period = /\b(today|daily|day)\b/.test(q) ? 'today' : /\bmonth(ly)?\b/.test(q) ? 'month' :
     /\b(last|previous) week\b/.test(q) && !compare && !q.includes('this week') ? 'previous' : 'week';
-  const calendarPeriod = /\b(last month|previous month|yesterday|tomorrow|last year|this year)\b/.test(q);
+  const calendarPeriod = /^(?:(?:and|what about|how about|for) )*(?:(?:last|this|previous|next) )?(?:week|month|year|yesterday|tomorrow)$/.test(q);
   if (!matches.length && state.topic === 'calendar' && calendarPeriod && !compare && !/\bhow much\b/.test(q)) {
     matches.push('calendar');
   }
