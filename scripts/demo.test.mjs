@@ -146,3 +146,20 @@ test('activity follows this turn, including confirmed work and cancellations', (
   respond(respond(start, 'Show my agents'), 'Yes', capture);
   assert.deepEqual(turns, [['earnings'], ['calendar'], ['calendar', 'inbox', 'workflows'], ['release', 'agents']]);
 });
+
+import { inspectFiles, selectionError } from '../src/app/demo/files.ts';
+
+test('local file previews count lines without exposing document text', async () => {
+  const note = new File(['secret\r\nsecond\n'], 'note.md');
+  const summary = await inspectFiles([note, new File(['%PDF-1.7'], 'a.pdf')]);
+  const spaced = new File(['\n'.repeat(100000) + '🌙\r\n\n'], 'space.txt');
+  assert.match(await inspectFiles([spaced]), /100001 lines · 100004 characters/);
+  assert.match(summary, /note.md · 2 lines/);
+  assert.match(summary, /a.pdf · PDF · 8 bytes/);
+  assert.doesNotMatch(summary, /secret/);
+  await assert.rejects(inspectFiles([new File(['bad'], 'invalid.jpg')]));
+  await assert.rejects(inspectFiles([new File(['a\0b'], 'invalid.txt')]));
+  assert.equal(selectionError([note]), '');
+  for (const files of [[new File([], 'empty.txt')], [new File(['a'], 'a.exe')], Array(4).fill(note),
+    [note, new File([new Uint8Array(1048576)], 'large.txt')]]) assert.ok(selectionError(files));
+});

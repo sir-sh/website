@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ThinkingOrb, type OrbState } from 'thinking-orbs';
 import { BorderBeam } from 'border-beam';
 import { useMotion } from '@/components/SceneMotion';
@@ -8,6 +8,8 @@ import { SirPortrait } from '@/components/SirPortrait';
 import { SymbolIcon } from '@/components/Symbol';
 import { dismiss, respond, start, type Widget } from './dialogue';
 import { useVoice } from './useVoice';
+import { FilePicker } from './FilePicker';
+import { inspectFiles, selectionError } from './files';
 import { Widgets } from './Widgets';
 import styles from './demo.module.css';
 
@@ -23,6 +25,13 @@ const releaseTeam: Work[] = [['Scout', 'searching'], ['Editor', 'composing'], ['
 
 export function Conversation() {
   const [demo, setDemo] = useState(start);
+  const [files, setFiles] = useState<File[]>([]);
+  // Recognition can finish after the selection has changed.
+  const hasAttachments = useRef(false);
+  useLayoutEffect(() => { hasAttachments.current = files.length > 0; }, [files.length]);
+  const [inspection, setInspection] = useState('');
+  const [fileError, setFileError] = useState('');
+  const generation = useRef(0);
   const [draft, setDraft] = useState('');
   const [pending, setPending] = useState('');
   const [work, setWork] = useState<Work[]>([]);
@@ -48,7 +57,40 @@ export function Conversation() {
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
+  function addFiles(incoming: FileList) {
+    if (!incoming.length) return;
+    const next = [...files, ...Array.from(incoming)];
+    const error = selectionError(next);
+    setFileError(error);
+    if (!error) setFiles(next);
+  }
+
+  async function inspect() {
+    cancel();
+    const turn = generation.current;
+    setFileError('');
+    const question = draft.trim() || 'Inspect attachments';
+    setPending(question);
+    setWork([['Files', 'searching']]);
+    try {
+      const answer = await inspectFiles(files);
+      if (turn !== generation.current) return;
+      setInspection(answer);
+      setDemo({ ...demo, answer: 'I checked the file details in this browser.', offer: undefined, suggestions: start.suggestions });
+      setTurns(items => [...items.slice(-19), {question, answer}]);
+      setFiles(current => current.filter(file => !files.includes(file)));
+      setDraft(current => current === draft ? '' : current);
+      if (stage.current && stage.current.getBoundingClientRect().top < -80)
+        stage.current.scrollIntoView({ block: 'start' });
+    } catch {
+      if (turn === generation.current) setFileError('Could not inspect these files. Check the formats and try again.');
+    } finally {
+      if (turn === generation.current) setPending('');
+    }
+  }
+
   function cancel() {
+    generation.current++;
     window.clearTimeout(timer.current);
     setPending('');
     voice.stop();
@@ -73,6 +115,7 @@ export function Conversation() {
     if (jobs.length && stage.current && stage.current.getBoundingClientRect().top < -80)
       stage.current.scrollIntoView({ block: 'start' });
     timer.current = window.setTimeout(() => {
+      setInspection('');
       setDemo(next);
       // A new widget can land above the visible area on a stacked dashboard.
       if (stage.current && stage.current.getBoundingClientRect().top < -80)
@@ -86,6 +129,9 @@ export function Conversation() {
   function reset() {
     cancel();
     setDraft('');
+    setFiles([]);
+    setFileError('');
+    setInspection('');
     setDemo(start);
     setTurns([]);
     setMode(undefined);
@@ -95,6 +141,7 @@ export function Conversation() {
 
   function remove(id: Widget) {
     cancel();
+    setInspection('');
     setDemo(dismiss(demo, [id]));
     input.current?.focus({ preventScroll: true });
   }
@@ -104,8 +151,13 @@ export function Conversation() {
     if (!mode) enableVoice(voice.speakers);
     setMode(choice);
     cancel();
-    if (choice === 'device') voice.listenLocal(ask);
-    else voice.listen(ask);
+    function transcript(words: string) {
+      if (!hasAttachments.current) return ask(words);
+      setDraft(current => (current ? current + ' ' + words : words).slice(0, 320));
+      input.current?.focus();
+    }
+    if (choice === 'device') voice.listenLocal(transcript);
+    else voice.listen(transcript);
   }
 
   function microphone() {
@@ -146,7 +198,7 @@ export function Conversation() {
                   </span>
                 ))}
               </span>
-            ) : pending ? 'One moment…' : demo.answer)}
+            ) : pending ? 'One moment…' : inspection || demo.answer)}
           </div>
         </div>
       </div>
@@ -154,24 +206,32 @@ export function Conversation() {
         <div role="group" aria-label="Try asking" className={styles.suggestions}>
           {demo.suggestions.map(text => <button key={text} type="button" onClick={() => ask(text)}>{text}</button>)}
         </div>
-        <form className={styles.composer} onSubmit={event => {
+        <form className={styles.composer} onDragOver={event => {
+          if (event.dataTransfer.types.includes('Files')) event.preventDefault();
+        }} onDrop={event => {
+          if (!event.dataTransfer.files.length) return;
           event.preventDefault();
+          addFiles(event.dataTransfer.files);
+        }} onSubmit={event => {
+          event.preventDefault();
+          if (files.length) { void inspect(); return; }
           if (!draft.trim()) return;
           ask(draft);
           setDraft('');
           if (window.matchMedia('(pointer: coarse)').matches) input.current?.blur();
         }}>
+          <FilePicker motion={motion === 'active'} add={addFiles} />
           {(voice.mic || voice.local) && <button className={styles.mic} type="button" onClick={microphone} aria-pressed={!!voice.busy || voice.listening}
             title={voice.listening || voice.busy ? 'Cancel listening' : 'Talk to Sir'} aria-label={voice.listening || voice.busy ? 'Cancel listening' : 'Use microphone'}>
             <SymbolIcon name={voice.listening || voice.busy ? 'stop' : 'mic'} />
           </button>}
-          <input ref={input} aria-label="Message Sir" placeholder={voice.listening ? 'Listening…' : 'Ask about the demo…'}
+          <input ref={input} aria-label="Message Sir" placeholder={voice.listening ? 'Listening…' : files.length ? 'Inspect files locally…' : 'Ask about the demo…'}
             autoComplete="off" autoCapitalize="sentences" maxLength={320} value={draft} onFocus={() => setWriting(true)}
             onBlur={() => setWriting(false)} onChange={event => {
               if (voice.listening || voice.speaking || voice.busy) voice.stop();
               setDraft(event.target.value);
             }} />
-          <button type="submit" className={styles.send} disabled={!draft.trim()} aria-label="Send message"><SymbolIcon name="send" /></button>
+          <button type="submit" className={styles.send} disabled={!draft.trim() && !files.length} aria-label="Send message"><SymbolIcon name="send" /></button>
           {/* Keep the form and its focus intact when visitors pause motion. */}
           {motion === 'active' && (
             <BorderBeam className={styles.beam} aria-hidden="true" size="md" colorVariant="colorful"
@@ -181,12 +241,20 @@ export function Conversation() {
             </BorderBeam>
           )}
         </form>
+        {files.length > 0 && <div className={styles.tray} aria-live="polite">
+          {files.map((file, i) => <button key={i} type="button" aria-label={'Remove ' + file.name}
+            onClick={() => { setFiles(files.filter((_, n) => n !== i)); setFileError(''); input.current?.focus(); }}>
+            <bdi>{file.name}</bdi> ×
+          </button>)}
+          <small>File details only. Files stay in this browser.</small>
+        </div>}
+        {fileError && <p className={styles.notice} role="alert">{fileError}</p>}
         <div className={styles.options}>
           {voice.speakers && <button type="button" aria-pressed={sound} onClick={() => {
             enableVoice(!sound);
             if (voice.busy) return;
             if (sound && !voice.listening) voice.stop();
-            else if (!pending && !voice.listening) voice.speak(demo.answer);
+            else if (!inspection && !pending && !voice.listening) voice.speak(demo.answer);
           }}><SymbolIcon name={sound ? 'audio' : 'mute'} />{sound ? 'Voice on' : 'Voice off'}</button>}
           {mode && <button type="button" onClick={() => { cancel(); permission.current?.showModal(); }}>
             {mode === 'browser' ? 'Browser mic' : 'On device'} ▾

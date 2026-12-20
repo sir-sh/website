@@ -131,3 +131,22 @@
 .activity > span { display:inline-flex; gap:6px; align-items:center; }
 .activity canvas { filter:brightness(1.45) drop-shadow(0 0 6px #329aff90); }
 .activity .activityLabel { width:100%; justify-content:center; font-size:18px; color:white; }
+
+.picker { position:relative; flex:none; width:40px; height:40px; z-index:3; }
+.liquid { width:40px; height:40px; }
+.composer .picker button {
+  display:flex; align-items:center; justify-content:center; gap:6px; width:40px; height:40px;
+  background:transparent; color:white; border:0; border-radius:20px; font-size:14px; font-weight:550;
+}
+.composer .picker button:hover { background:#badcff26; }
+.composer .picker button svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.composer .picker .source { width:98px; }
+.picker[data-open=false] .source { visibility:hidden; }
+.picker[data-open=true] button[aria-expanded] svg { transform:rotate(45deg); }
+.tray { display:flex; justify-content:center; flex-wrap:wrap; gap:6px; margin:9px auto; }
+.tray button { display:flex; gap:6px; max-width:min(100%,180px); padding:6px 12px; background:#122650; color:#dfecff; border:1px solid #4165a5; font-size:14px; border-radius:18px; }
+.tray bdi { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tray small { width:100%; color:#bcd0ef; }
+.reply { white-space:pre-line; }
+@media (forced-colors:active) { .composer .picker button { background:ButtonFace; color:ButtonText; border:1px solid ButtonText; } }
+.console:has(.picker[data-open=true]) .suggestions { visibility:hidden; }
