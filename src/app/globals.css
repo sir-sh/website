@@ -204,3 +204,8 @@ html[data-motion-paused] .registry-entry:hover { transform:none; }
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
+
+/* Keep a quiet speaking indicator with motion paused or Canvas unavailable. */
+.sir-portrait[data-playback=true]:not(.has-wave) {
+  background:radial-gradient(circle closest-side at 50% 43.5%, transparent 75%, #128aff44 84%, #98ffff 87%, #235cff99 89%, transparent 99%);
+}

@@ -17,8 +17,10 @@ export function mount(root) {
   let frame = 0;
   let time = 0;
   let last = 0;
+  let redraw = true;
   let width = root.clientWidth;
   let beat = false;
+  let ringStrength = 0;
 
   function fallback() {
     root.classList.remove('has-model');
@@ -48,8 +50,10 @@ export function mount(root) {
 
   function draw(now) {
     frame = requestAnimationFrame(draw);
-    if (last && now - last < 1000 / 30 - 1) return;
-    if (last) time += Math.min((now - last) / 1000, 0.1);
+    if (!redraw && now - last < 1000 / 30 - 1) return;
+    redraw = false;
+    const dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
+    time += dt;
     last = now;
     if (!width) return;
     const phase = root.dataset.phase || 'idle';
@@ -65,15 +69,22 @@ export function mount(root) {
         fallback();
       }
     }
-    paint(ctx, phase, time, wordAt, offer);
+    const target = root.dataset.playback === 'true' ? 1 : 0;
+    ringStrength += (target - ringStrength) * Math.min(1, dt * 12);
+    paint(ctx, phase, time, wordAt, offer, ringStrength);
     root.classList.add('has-wave');
     beat = false;
   }
 
   function sync() {
     cancelAnimationFrame(frame);
-    last = 0;
-    if (disposed || !visible || document.hidden || !width) return;
+    if (disposed || !visible || document.hidden || !width) {
+      last = 0;
+      ringStrength = 0;
+      return;
+    }
+    // A resized canvas needs a fresh frame, but the voice clock keeps running.
+    redraw = true;
     void load();
     frame = requestAnimationFrame(draw);
   }

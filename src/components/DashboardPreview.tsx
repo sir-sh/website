@@ -56,7 +56,8 @@ export function DashboardPreview() {
   const scenario = scenarios[selected];
   const last = phase === phases.length - 1;
   const [voice, setVoice] = useState<SpeechSynthesisVoice>();
-  const [speaking, setSpeaking] = useState(false);
+  const [audio, setAudio] = useState<'idle' | 'queued' | 'playing'>('idle');
+  const playing = audio === 'playing';
   const [speechError, setSpeechError] = useState(false);
   const current = useRef<SpeechSynthesisUtterance | null>(null);
 
@@ -80,7 +81,7 @@ export function DashboardPreview() {
       current.current = null;
       window.speechSynthesis.cancel();
     }
-    setSpeaking(false);
+    setAudio('idle');
     setSpeechError(false);
   }
 
@@ -96,19 +97,26 @@ export function DashboardPreview() {
     const speech = new SpeechSynthesisUtterance(lines[phase]);
     speech.voice = voice;
     speech.lang = voice.lang;
+    speech.onstart = () => {
+      if (current.current === speech) setAudio('playing');
+    };
     speech.onboundary = () => {
       if (current.current === speech) window.dispatchEvent(new Event('sir-word'));
     };
     speech.onend = speech.onerror = (event: SpeechSynthesisEvent) => {
       if (current.current !== speech) return;
       current.current = null;
-      setSpeaking(false);
+      setAudio('idle');
       setSpeechError(event.type === 'error');
     };
     setSpeechError(false);
-    setSpeaking(true);
+    setAudio('queued');
     current.current = speech;
-    window.speechSynthesis.speak(speech);
+    try { window.speechSynthesis.speak(speech); }
+    catch {
+      stop();
+      setSpeechError(true);
+    }
   }
 
   function show(index: number, step: number) {
@@ -143,7 +151,7 @@ export function DashboardPreview() {
           )}
         </ol>
         <div className={styles.performance}>
-          <SirPortrait phase={speaking ? 'speaking' : last ? 'result' : phase === 0 ? 'listening' : 'thinking'} />
+          <SirPortrait playback={playing} phase={playing ? 'speaking' : last ? 'result' : phase === 0 ? 'listening' : 'thinking'} />
           <div className={styles.script} aria-live="polite" aria-atomic="true">
             <div key={selected + '-' + phase}>
               <p>{phase === 0 || last ? `“${lines[phase]}”` : lines[phase]}</p>
@@ -156,11 +164,11 @@ export function DashboardPreview() {
           <button type="button" className={styles.secondary} onClick={() => show(selected, last ? 0 : phase + 1)}>
             {last ? 'Start over ↺' : `Next · ${phases[phase + 1]} →`}
           </button>
-          {voice && <button type="button" className={styles.listen} onClick={listen} aria-pressed={speaking}>
+          {voice && <button type="button" className={styles.listen} onClick={listen} aria-pressed={audio !== 'idle'}>
             <span aria-hidden="true">{[8,14,22,12,17,8].map((h,i) =>
               <i key={i} style={{height: h, animationDelay: `${i * -85}ms`}} />
             )}</span>
-            {speaking ? 'Stop audio' : 'Read aloud'}
+            {audio !== 'idle' ? 'Stop audio' : 'Read aloud'}
           </button>}
         </div>
         {speechError && <p role="status">Audio unavailable. The transcript is above.</p>}

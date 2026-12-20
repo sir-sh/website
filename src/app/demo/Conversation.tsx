@@ -189,7 +189,7 @@ export function Conversation() {
         {active && <Widgets demo={demo} ask={ask} close={remove} />}
       </div>
       <div className={styles.companion}>
-        <div className={styles.actor}><SirPortrait priority phase={phase} /></div>
+        <div className={styles.actor}><SirPortrait priority phase={phase} playback={voice.speaking} /></div>
         <div className={styles.dialogue}>
           <div className={styles.question}>{voice.listening ? voice.interim || (voice.transcribing ? 'Voice input' : 'Listening…') : question || 'Voice & text demo'}</div>
           <div role="status" aria-atomic="true" className={styles.reply}>
