@@ -75,7 +75,7 @@ const patterns: [Widget, RegExp][] = [
 
 export function dismiss(previous: Demo, ids: Widget[]): Demo {
   const widgets = previous.widgets.filter(id => !ids.includes(id));
-  if (previous.topic && widgets.includes(previous.topic)) return { ...previous, widgets };
+  if (previous.offer && previous.topic && widgets.includes(previous.topic)) return { ...previous, widgets };
   return {
     ...previous, widgets, topic: widgets[0], offer: undefined,
     answer: widgets.length ? 'Here’s your updated view.' : start.answer,
@@ -146,14 +146,19 @@ export function respond(previous: Demo, message: string): Demo {
   const compare = /\b(compar\w*|versus|vs|difference|both weeks|how much more)\b/.test(q);
   const period: Period = /\b(today|daily|day)\b/.test(q) ? 'today' : /\bmonth(ly)?\b/.test(q) ? 'month' :
     /\b(last|previous) week\b/.test(q) && !compare && !q.includes('this week') ? 'previous' : 'week';
+  const calendarPeriod = /\b(today|tomorrow|yesterday|week|month|year)\b/.test(q);
+  if (!matches.length && state.topic === 'calendar' && calendarPeriod && !compare && !/\bhow much\b/.test(q)) {
+    matches.push('calendar');
+  }
   if (!matches.length && (compare || /\b(week|weekly|last week|month|monthly|how much)\b/.test(q) ||
       (state.widgets.includes('earnings') && period === 'today'))) matches.push('earnings');
   if (!matches.length && !state.topic && /\b(today|whats next)\b/.test(q)) matches.push('calendar');
   const topic = matches[0] ?? state.topic;
-  if (/\b(yesterday|last month|previous month|last year|this year|tomorrow)\b/.test(q)) {
+  if (/\b(yesterday|last month|previous month|last year|this year|tomorrow)\b/.test(q) ||
+      (topic === 'calendar' && /\b(week|month|year)\b/.test(q))) {
     if (topic === 'earnings') return reply('I only have figures for today, this week, last week and this month.', ['Show earnings today', 'Compare both weeks', 'Show monthly earnings']);
     if (topic === 'calendar') {
-      show(['calendar'], add);
+      show(['calendar'], add || state.topic === 'calendar');
       return reply('I only have today’s sample calendar. Your next meeting is a design review at 10 AM.', ['Add my inbox', 'Give me a briefing']);
     }
   }

@@ -97,3 +97,14 @@ test('closing a secondary widget preserves the visible question', () => {
   assert.doesNotMatch(closed.answer, /retry/);
   assert.equal(respond(closed, 'Yes').fixed, false);
 });
+
+test('widget summaries and dates stay with the visible calendar', () => {
+  const pair = respond(start, 'Show calendar and inbox');
+  const calendar = respond(pair, 'Hide inbox');
+  assert.deepEqual(calendar.widgets, ['calendar']);
+  assert.doesNotMatch(calendar.answer, /inbox/i);
+  const date = respond(calendar, 'And last month?');
+  assert.match(date.answer, /calendar/);
+  assert.deepEqual(date.widgets, ['calendar']);
+  assert.match(respond(date, 'How much did we earn last month?').answer, /only have figures/);
+});
