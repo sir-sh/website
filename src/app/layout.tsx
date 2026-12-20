@@ -5,11 +5,9 @@ import { SiteNavigation } from "@/components/SiteNavigation";
 import styles from "./home.module.css";
 
 export const metadata: Metadata = {
-  title: "sir.sh - AI-Powered Task Runner",
-  description: "A local-first workflow/task runner built on Laravel Zero. Define, share, and execute complex development workflows with AI assistance.",
-  icons: {
-    icon: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>",
-  },
+  title: "Sir · Local workflows",
+  description: "Run, inspect and share repeatable workflows on your own computer with Sir.",
+  metadataBase: new URL("https://www.sir.sh"),
 };
 
 export default function RootLayout({
@@ -22,10 +20,11 @@ export default function RootLayout({
       <body className={styles.paper}>
         <div className={styles.frame}>
           <header className={styles.header}>
-            <div className={styles.masthead}>
+            <div>
               <Link href="/" className={styles.wordmark}>sir.sh</Link>
             </div>
             <SiteNavigation />
+            <Link href="/docs/QUICKSTART" className={styles.ink}>Install Sir <span aria-hidden="true">↗</span></Link>
           </header>
           <main className={styles.main}>{children}</main>
           <footer className={styles.footer}>

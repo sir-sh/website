@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import styles from '@/app/home.module.css';
 
 const links = [
+  { href: '/product', label: 'Product' },
   { href: '/workflows', label: 'Workflows' },
   { href: '/remote', label: 'Remote' },
   { href: '/docs', label: 'Docs' },
@@ -36,7 +37,21 @@ export function SiteNavigation({ footer = false }: { footer?: boolean }) {
   return (
     <>
       <nav className={styles.desktopNav} aria-label="Main navigation"><NavigationLinks pathname={pathname} /></nav>
-      <details className={styles.mobileNav} key={pathname}>
+      <details
+        className={styles.mobileNav}
+        key={pathname}
+        onBlur={(event) => {
+          if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+            event.currentTarget.open = false;
+          }
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && event.currentTarget.open) {
+            event.currentTarget.open = false;
+            event.currentTarget.querySelector('summary')?.focus();
+          }
+        }}
+      >
         <summary>
           Menu
           <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">

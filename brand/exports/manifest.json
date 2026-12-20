@@ -1,0 +1,242 @@
+[
+  {
+    "file": "brand/exports/servead/local-900x300.jpg",
+    "placement": "servead",
+    "concept": "local",
+    "width": 900,
+    "height": 300,
+    "bytes": 28569
+  },
+  {
+    "file": "brand/exports/servead/local-728x90.jpg",
+    "placement": "servead",
+    "concept": "local",
+    "width": 728,
+    "height": 90,
+    "bytes": 8849
+  },
+  {
+    "file": "brand/exports/servead/local-300x250.jpg",
+    "placement": "servead",
+    "concept": "local",
+    "width": 300,
+    "height": 250,
+    "bytes": 11557
+  },
+  {
+    "file": "brand/exports/servead/local-320x100.jpg",
+    "placement": "servead",
+    "concept": "local",
+    "width": 320,
+    "height": 100,
+    "bytes": 6057
+  },
+  {
+    "file": "brand/exports/servead/terminal-900x300.jpg",
+    "placement": "servead",
+    "concept": "terminal",
+    "width": 900,
+    "height": 300,
+    "bytes": 22340
+  },
+  {
+    "file": "brand/exports/servead/terminal-728x90.jpg",
+    "placement": "servead",
+    "concept": "terminal",
+    "width": 728,
+    "height": 90,
+    "bytes": 8372
+  },
+  {
+    "file": "brand/exports/servead/terminal-300x250.jpg",
+    "placement": "servead",
+    "concept": "terminal",
+    "width": 300,
+    "height": 250,
+    "bytes": 10743
+  },
+  {
+    "file": "brand/exports/servead/terminal-320x100.jpg",
+    "placement": "servead",
+    "concept": "terminal",
+    "width": 320,
+    "height": 100,
+    "bytes": 5416
+  },
+  {
+    "file": "brand/exports/servead/registry-900x300.jpg",
+    "placement": "servead",
+    "concept": "registry",
+    "width": 900,
+    "height": 300,
+    "bytes": 31823
+  },
+  {
+    "file": "brand/exports/servead/registry-728x90.jpg",
+    "placement": "servead",
+    "concept": "registry",
+    "width": 728,
+    "height": 90,
+    "bytes": 9544
+  },
+  {
+    "file": "brand/exports/servead/registry-300x250.jpg",
+    "placement": "servead",
+    "concept": "registry",
+    "width": 300,
+    "height": 250,
+    "bytes": 12808
+  },
+  {
+    "file": "brand/exports/servead/registry-320x100.jpg",
+    "placement": "servead",
+    "concept": "registry",
+    "width": 320,
+    "height": 100,
+    "bytes": 8105
+  },
+  {
+    "file": "brand/exports/wallpaper/local-1920x1080.jpg",
+    "placement": "wallpaper",
+    "concept": "local",
+    "width": 1920,
+    "height": 1080,
+    "bytes": 122049
+  },
+  {
+    "file": "brand/exports/wallpaper/local-2560x1440.jpg",
+    "placement": "wallpaper",
+    "concept": "local",
+    "width": 2560,
+    "height": 1440,
+    "bytes": 225412
+  },
+  {
+    "file": "brand/exports/wallpaper/local-3840x2160.jpg",
+    "placement": "wallpaper",
+    "concept": "local",
+    "width": 3840,
+    "height": 2160,
+    "bytes": 412781
+  },
+  {
+    "file": "brand/exports/wallpaper/local-3440x1440.jpg",
+    "placement": "wallpaper",
+    "concept": "local",
+    "width": 3440,
+    "height": 1440,
+    "bytes": 229301
+  },
+  {
+    "file": "brand/exports/wallpaper/local-5120x2160.jpg",
+    "placement": "wallpaper",
+    "concept": "local",
+    "width": 5120,
+    "height": 2160,
+    "bytes": 420673
+  },
+  {
+    "file": "brand/exports/wallpaper/local-1080x1920.jpg",
+    "placement": "wallpaper",
+    "concept": "local",
+    "width": 1080,
+    "height": 1920,
+    "bytes": 145491
+  },
+  {
+    "file": "brand/exports/wallpaper/local-1440x3200.jpg",
+    "placement": "wallpaper",
+    "concept": "local",
+    "width": 1440,
+    "height": 3200,
+    "bytes": 261587
+  },
+  {
+    "file": "brand/exports/wallpaper/local-2048x2732.jpg",
+    "placement": "wallpaper",
+    "concept": "local",
+    "width": 2048,
+    "height": 2732,
+    "bytes": 312393
+  },
+  {
+    "file": "brand/exports/github/local-1280x640.jpg",
+    "placement": "github",
+    "concept": "local",
+    "width": 1280,
+    "height": 640,
+    "bytes": 88674
+  },
+  {
+    "file": "brand/exports/linkedin-x/terminal-1200x628.jpg",
+    "placement": "linkedin-x",
+    "concept": "terminal",
+    "width": 1200,
+    "height": 628,
+    "bytes": 42787
+  },
+  {
+    "file": "brand/exports/x-cover/local-1500x500.jpg",
+    "placement": "x-cover",
+    "concept": "local",
+    "width": 1500,
+    "height": 500,
+    "bytes": 70787
+  },
+  {
+    "file": "brand/exports/avatar/local-400x400.jpg",
+    "placement": "avatar",
+    "concept": "local",
+    "width": 400,
+    "height": 400,
+    "bytes": 7075
+  },
+  {
+    "file": "brand/exports/reddit/registry-1080x1080.jpg",
+    "placement": "reddit",
+    "concept": "registry",
+    "width": 1080,
+    "height": 1080,
+    "bytes": 67950
+  },
+  {
+    "file": "brand/exports/instagram-facebook/local-1080x1920.jpg",
+    "placement": "instagram-facebook",
+    "concept": "local",
+    "width": 1080,
+    "height": 1920,
+    "bytes": 130972
+  },
+  {
+    "file": "brand/exports/google/local-336x280.jpg",
+    "placement": "google",
+    "concept": "local",
+    "width": 336,
+    "height": 280,
+    "bytes": 14560
+  },
+  {
+    "file": "brand/exports/youtube/local-2560x1440.jpg",
+    "placement": "youtube",
+    "concept": "local",
+    "width": 2560,
+    "height": 1440,
+    "bytes": 50533
+  },
+  {
+    "file": "brand/exports/discord/local-960x540.jpg",
+    "placement": "discord",
+    "concept": "local",
+    "width": 960,
+    "height": 540,
+    "bytes": 29838
+  },
+  {
+    "file": "public/artwork/social.jpg",
+    "placement": "open-graph",
+    "concept": "local",
+    "width": 1200,
+    "height": 630,
+    "bytes": 80015
+  }
+]

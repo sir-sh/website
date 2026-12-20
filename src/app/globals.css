@@ -5,7 +5,7 @@
 }
 
 html {
-  background: #f5e2ba;
+  background: #faf7ed;
 }
 
 .content-page {
@@ -20,6 +20,7 @@ html {
 }
 
 .content-page h1 {
+  font-family: Georgia, serif;
   font-size: clamp(2rem, 5.5vw, 3.75rem);
   letter-spacing: -.035em;
 }
@@ -174,4 +175,10 @@ html {
 @media (max-width: 420px) {
   .reference-catalog a { grid-template-columns: minmax(0, 1fr) auto; }
   .reference-catalog h2 { grid-row: 2; grid-column: 1 / -1; }
+}
+
+.content-card:target {
+  scroll-margin-top: 2rem;
+  outline: 2px solid var(--forest);
+  outline-offset: 3px;
 }

@@ -8,7 +8,8 @@
     "prebuild": "node scripts/fetch-content.js && node scripts/fetch-workflows.js --allow-stale",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "artwork": "node brand/export.mjs"
   },
   "dependencies": {
     "gray-matter": "^4.0.3",
