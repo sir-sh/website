@@ -134,3 +134,15 @@ test('a dollar total explicitly selects earnings on a combined dashboard', () =>
   assert.equal(next.period, 'today');
   assert.deepEqual(next.widgets, ['earnings', 'calendar']);
 });
+
+test('activity follows this turn, including confirmed work and cancellations', () => {
+  const turns = [];
+  const capture = ids => turns.push(ids);
+  const sales = respond(start, 'Show Stripe earnings', capture);
+  respond(sales, 'Add my calendar', capture);
+  respond(sales, 'Hide Stripe earnings', capture);
+  respond(sales, 'Send an email', capture);
+  respond(start, 'Give me a briefing', capture);
+  respond(respond(start, 'Show my agents'), 'Yes', capture);
+  assert.deepEqual(turns, [['earnings'], ['calendar'], ['calendar', 'inbox', 'workflows'], ['release', 'agents']]);
+});

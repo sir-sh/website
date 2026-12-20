@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { ThinkingOrb, type OrbState } from 'thinking-orbs';
 import { BorderBeam } from 'border-beam';
 import { useMotion } from '@/components/SceneMotion';
 import { SirPortrait } from '@/components/SirPortrait';
@@ -12,10 +13,19 @@ import styles from './demo.module.css';
 
 type Turn = { question: string; answer: string };
 
+type Work = [string, OrbState];
+const integrations: Partial<Record<Widget, Work>> = {
+  calendar: ['Calendar', 'searching'], inbox: ['Mail', 'connecting'], github: ['GitHub', 'searching'],
+  earnings: ['Stripe', 'connecting'], workflows: ['Workflows', 'working'], registry: ['Registry', 'searching'],
+  devices: ['Gateway', 'connecting'], routine: ['Scheduler', 'working'],
+};
+const releaseTeam: Work[] = [['Scout', 'searching'], ['Editor', 'composing'], ['Reviewer', 'solving']];
+
 export function Conversation() {
   const [demo, setDemo] = useState(start);
   const [draft, setDraft] = useState('');
   const [pending, setPending] = useState('');
+  const [work, setWork] = useState<Work[]>([]);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [sound, setSound] = useState(false);
   const audible = useRef(false);
@@ -47,10 +57,21 @@ export function Conversation() {
   function ask(value: string) {
     const words = value.trim().slice(0, 320);
     if (!words) return;
-    const next = respond(demo, words);
+    const jobs: Work[] = [];
+    const next = respond(demo, words, ids => {
+      if (ids.includes('release')) jobs.push(...releaseTeam);
+      else for (const id of ids) {
+        const job = integrations[id];
+        if (job) jobs.push(job);
+      }
+    });
     if (next === start) return reset();
     cancel();
     setPending(words);
+    setWork(jobs);
+    // The sticky composer can be several widgets below the companion on mobile.
+    if (jobs.length && stage.current && stage.current.getBoundingClientRect().top < -80)
+      stage.current.scrollIntoView({ block: 'start' });
     timer.current = window.setTimeout(() => {
       setDemo(next);
       // A new widget can land above the visible area on a stacked dashboard.
@@ -59,7 +80,7 @@ export function Conversation() {
       setPending('');
       setTurns(items => [...items.slice(-19), { question: words, answer: next.answer }]);
       if (audible.current && !document.hidden) voice.speak(next.answer);
-    }, 850);
+    }, jobs.length ? 1800 : 850);
   }
 
   function reset() {
@@ -114,7 +135,18 @@ export function Conversation() {
         <div className={styles.dialogue}>
           <div className={styles.question}>{voice.listening ? voice.interim || 'Listening…' : question || 'Voice & text demo'}</div>
           <div role="status" aria-atomic="true" className={styles.reply}>
-            {voice.busy || (voice.listening ? 'Go ahead, I’m listening.' : pending ? 'One moment…' : demo.answer)}
+            {voice.busy || (voice.listening ? 'Go ahead, I’m listening.' : pending && work.length ? (
+              <span className={styles.activity}>
+                <span className={styles.activityLabel}>Working on it</span>
+                {work.map(([name, state]) => (
+                  <span key={name}>
+                    <ThinkingOrb aria-hidden="true" size={32} theme="dark" color="#79dfff"
+                      state={state} paused={motion !== 'active'} />
+                    {name}
+                  </span>
+                ))}
+              </span>
+            ) : pending ? 'One moment…' : demo.answer)}
           </div>
         </div>
       </div>

@@ -87,11 +87,13 @@ function normalize(message: string) {
   return message.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(?:hey )?sir /, '');
 }
 
-export function respond(previous: Demo, message: string): Demo {
+// Announce only the work selected for this turn, never retained dashboard tiles.
+export function respond(previous: Demo, message: string, onWork?: (ids: Widget[]) => void): Demo {
   const q = normalize(message);
   const state: Demo = { ...previous, offer: undefined };
   const reply = (answer: string, suggestions = start.suggestions): Demo => ({ ...state, answer, suggestions });
   const show = (ids: Widget[], keep = false) => {
+    onWork?.([...new Set(ids)].slice(0, 4));
     state.widgets = Array.from(new Set([...ids, ...(keep ? state.widgets : [])])).slice(0, 4);
     state.topic = ids[0];
   };
@@ -110,7 +112,7 @@ export function respond(previous: Demo, message: string): Demo {
   }
   if (yes && previous.offer) {
     const commands = { retry: 'Retry the failed check', draft: 'Draft release notes', schedule: 'Schedule a briefing' };
-    return respond(state, commands[previous.offer]);
+    return respond(state, commands[previous.offer], onWork);
   }
   const matches = patterns.filter(([, pattern]) => pattern.test(q)).map(([id]) => id);
   if (/\b(remove|hide|close|dismiss)\b/.test(q)) {

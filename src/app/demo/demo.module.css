@@ -126,3 +126,8 @@
   .toolbar { flex-wrap:wrap; }
   .tools button { min-height:34px; }
 }
+
+.activity { display:flex; flex-wrap:wrap; justify-content:center; gap:4px 20px; font-size:16px; letter-spacing:0; color:#d5ebff; }
+.activity > span { display:inline-flex; gap:6px; align-items:center; }
+.activity canvas { filter:brightness(1.45) drop-shadow(0 0 6px #329aff90); }
+.activity .activityLabel { width:100%; justify-content:center; font-size:18px; color:white; }
