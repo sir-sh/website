@@ -87,6 +87,18 @@
 .card[data-widget=earnings] .icon { font-size:22px; font-weight:700; background:linear-gradient(130deg,#a86dfd,#5533eb); }
 .card[data-widget=calendar] .icon { background:#9a394e; }
 .card[data-widget=agents] .icon { background:#11715e; }
+.card[data-widget=image] .icon { background:linear-gradient(135deg,#2356ac,#5b41a3); }
+.artwork { margin-top:14px; }
+.frame {
+  position:relative; isolation:isolate; display:grid; place-items:center; overflow:hidden;
+  max-height:clamp(240px,49vh,480px); max-width:100%; margin:auto; border-radius:14px;
+  background:radial-gradient(ellipse at 68% 32%,#1d457c,#081832 70%);
+}
+.artwork figcaption {
+  display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;
+  padding-top:10px; min-height:46px; font-size:.92rem; color:#bcd8fa;
+}
+.artwork a { padding:8px; color:#89d4ff; text-decoration:underline; text-underline-offset:3px; }
 .card dl { margin-top:12px; }
 .card dl div { display:flex; align-items:baseline; gap:7px; justify-content:space-between; border-top:1px solid #233b5b; padding:10px 0; font-size:.93rem; }
 .card dt { color:#aac2e1; }
@@ -123,6 +135,7 @@
   .stage:not([data-layout=focus]) .dialogue { flex:1; margin:5px 0; padding:0 4px; min-width:0; }
   .stage:not([data-layout=focus]) .reply { font-size:1.03rem; }
   .widgets { padding:4px 0 16px; }
+  .frame { max-height:clamp(170px,33svh,340px); }
   .console { padding:0; max-width:620px; }
   .stage:not([data-layout=focus]) .console { position:sticky; bottom:0; background:#020716f7; padding:8px 0; border-radius:14px; }
   .stage:not([data-layout=focus]) .suggestions { flex-wrap:nowrap; overflow:auto; justify-content:start; margin-bottom:9px; }

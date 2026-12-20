@@ -2,7 +2,7 @@
 export const titles = {
   earnings: 'Stripe earnings', calendar: 'Calendar', inbox: 'Inbox', workflows: 'Workflow runs',
   agents: 'Agent team', release: 'Release notes', devices: 'Remote devices', registry: 'Registry',
-  vault: 'Vault', github: 'GitHub', routine: 'Daily briefing',
+  image: 'Image creation', vault: 'Vault', github: 'GitHub', routine: 'Daily briefing',
 };
 
 export type Widget = keyof typeof titles;
@@ -21,8 +21,9 @@ export const percent = Math.round(gain / total('previous') * 100);
 export type Demo = {
   widgets: Widget[];
   topic?: Widget;
-  offer?: 'retry' | 'draft' | 'schedule';
+  offer?: 'retry' | 'draft' | 'schedule' | 'image';
   period: Period;
+  imageTurn: number;
   fixed: boolean;
   scheduled: boolean;
   drafted: boolean;
@@ -31,9 +32,9 @@ export type Demo = {
 };
 
 export const start: Demo = {
-  widgets: [], period: 'week', fixed: false, scheduled: false, drafted: false,
+  widgets: [], period: 'week', imageTurn: 0, fixed: false, scheduled: false, drafted: false,
   answer: 'What can I show you?',
-  suggestions: ['Show Stripe earnings', 'Give me a briefing', 'Check my workflows'],
+  suggestions: ['Show Stripe earnings', 'Give me a briefing', 'Check my workflows', 'Create an image'],
 };
 
 function describe(topic: Widget, state: Demo): [string, string[]] {
@@ -44,6 +45,7 @@ function describe(topic: Widget, state: Demo): [string, string[]] {
       return ['Stripe brought in ' + amount + ' ' + sales[state.period].label.toLowerCase() + '.' + extra,
         [state.period === 'week' ? 'Compare both weeks' : 'This week', 'Add my calendar', 'Schedule a briefing']];
     }
+    case 'image': return ['This is sample artwork from Sir’s collection. Want to see another?', ['Another image', 'Show my agents', 'Hide image']];
     case 'calendar': return ['Your next meeting is a design review at 10. You have 90 minutes free before lunch.', ['Add my inbox', 'What’s next?', 'Show my agents']];
     case 'inbox': return ['Two unread messages. Mia needs your feedback before the design review.', ['Add my calendar', 'Show GitHub', 'Check workflows']];
     case 'workflows': return state.fixed
@@ -60,6 +62,7 @@ function describe(topic: Widget, state: Demo): [string, string[]] {
 }
 
 const patterns: [Widget, RegExp][] = [
+  ['image', /\b(images?|artwork|drawings?|paintings?|pictures?|photos?|photographs?|illustrations?|wallpapers?|posters?|portraits?|logos?|banners?|thumbnails?|icons?|png)\b/],
   ['earnings', /\b(stripe|dollars?|earnings?|earns?|earned|sales|money|revenue|income|finance|profit|payouts?|payments?|made|did i make|did we make|financial)\b/],
   ['calendar', /\b(calendar|agenda|meetings?|appointments?|events?|schedule|plans?|free time)\b/],
   ['inbox', /\b(emails?|e mails?|mail|inbox|messages?|unread)\b/],
@@ -102,23 +105,49 @@ export function respond(previous: Demo, message: string, onWork?: (ids: Widget[]
     show([]);
     return reply('I’ve put the widgets away. What’s next?');
   }
-  if (/\b(send|publish|merge|delete|pay|transfer|deploy|buy|purchase)\b/.test(q))
-    return reply('I can only demonstrate features with sample data. I can show a draft or walk you through a workflow.', ['Draft release notes', 'Show workflows', 'View registry']);
-
   const add = /\b(add|alongside|also|next to|as well|beside|keep|include|too)\b/.test(q);
   const yes = /^(yes|sure|please|go ahead|do it|ok|okay)( please| do it)?$/.test(q);
-  if (/\b(who are you|what (can you|do you|is sir)|how (can you|does (sir|this))|features|help|show me around)\b/.test(q)) {
-    return reply('I’m Sir, your digital butler. Try a morning briefing, ask me to compare Stripe sales, or have my agents draft release notes.', ['Give me a briefing', 'Compare Stripe sales', 'Draft release notes']);
-  }
   if (yes && previous.offer) {
-    const commands = { retry: 'Retry the failed check', draft: 'Draft release notes', schedule: 'Schedule a briefing' };
+    const commands = { retry: 'Retry the failed check', draft: 'Draft release notes', schedule: 'Schedule a briefing', image: 'Another image' };
     return respond(state, commands[previous.offer], onWork);
   }
   const matches = patterns.filter(([, pattern]) => pattern.test(q)).map(([id]) => id);
-  if (/\b(remove|hide|close|dismiss)\b/.test(q)) {
+  const art = /\b(images?|artwork|drawings?|paintings?|pictures?|photos?|photographs?|illustrations?|wallpapers?|posters?|portraits?|logos?|banners?|thumbnails?|icons?|png)(?:$| and\b| [0-9])/;
+  const command = message.replace(/^\s*(?:hey\s+)?sir\b[,:]?\s*/i, '')
+    .split(/\n|:(?![0-9])/, 1)[0].split(/[,—–]| - /)
+    .reduce((head, part) => art.test(head.trim().toLowerCase()) ? head : head + ' ' + part, '');
+  const request = normalize(command)
+    .replace(/^(?:please )?(?:(?:can|could|would|will) you )?(?:please )?/, '');
+  const draw = /^(draw(?! (attention|comparisons?|conclusions?|from|on|up)\b)|paint|illustrate(?! (how|why|what)\b)|sketch(?! (out|a plan)\b))\b/.test(request);
+  // Match the object of the request, allowing arbitrary style adjectives.
+  const subject = request.match(/^(?:create|generate|regenerate|render|design|make|show|add|another|one more) (.+)$/)?.[1];
+  const object = subject?.split(/ (?:of|for|with|in|to|from|like|showing|featuring|that|using|please|as|at|based|about|depicting|saying|reading|titled|named|sized|where|which|called|containing|including|inspired|displaying)\b/, 1)[0];
+  const technical = /\b(docker|dockerfile|container|oci|ami|vm|disk|machine|podman|sure|workflow|release notes|script|function|component|check|validate|validating)\b/;
+  const dataRequest = matches.some(id => id !== 'image') && !matches.includes('image') &&
+    /\b(charts?|graphs?|comparisons?|stats|metrics|earnings|revenue|sales|status|reports?|my|our)\b/.test(request);
+  const containerBuild = /\b(?:from|using|with) (?:\w+ )*(?:dockerfile|containerfile|docker|podman)\b/.test(request);
+  const generate = (draw && !dataRequest) || (!!object && art.test(object) && !containerBuild && !technical.test(object)) ||
+    (art.test(request) && !request.includes(' ')) || /^(show me )?image creation$/.test(request);
+  const action = generate ? q.split(/\b(?:that says|saying|captioned|titled|reading)\b/, 1)[0] : q;
+  if (/\b(send|publish|merge|delete|pay|transfer|deploy|buy|purchase)\b/.test(action))
+    return reply('I can only demonstrate features with sample data. I can show a draft or walk you through a workflow.', ['Draft release notes', 'Show workflows', 'View registry']);
+
+  if (!generate && /\b(remove|hide|close|dismiss)\b/.test(q)) {
     const remove = matches.length ? matches : previous.topic ? [previous.topic] : [];
     return dismiss(previous, remove);
   }
+  const another = previous.topic === 'image' &&
+    /^(?:another(?: one)?|regenerate|retry|rerun|re run|try again|one more|next one)(?: (?:it|that|(?:the |this |that )?(?:image|picture|photo|artwork)))?(?: please)?$/.test(request);
+  if (another || generate) {
+    state.offer = 'image';
+    state.imageTurn++;
+    show(['image'], add);
+    return reply(...describe('image', state));
+  }
+  if (/\b(who are you|what (can you|do you|is sir)|how (can you|does (sir|this))|features|help|show me around)\b/.test(q)) {
+    return reply('I’m Sir, your digital butler. Try a morning briefing, ask me to compare Stripe sales, or have my agents draft release notes.', ['Give me a briefing', 'Compare Stripe sales', 'Draft release notes']);
+  }
+  if (matches.includes('image')) matches.splice(matches.indexOf('image'), 1);
   if (/\b(briefing|routine|daily report)\b/.test(q) && /\b(schedule|set|every|automate|cancel|stop)\b/.test(q)) {
     state.scheduled = !/\b(cancel|stop)\b/.test(q);
     show(['routine'], true);

@@ -1,6 +1,7 @@
 import { dollars, percent, sales, titles, total, type Demo, type Period, type Widget } from './dialogue';
 import { AgentAvatar, isAgent } from '@/components/AgentAvatar';
 import { SymbolIcon } from '@/components/Symbol';
+import { SampleImage } from './SampleImage';
 import styles from './demo.module.css';
 
 type Ask = (input: string) => void;
@@ -34,7 +35,7 @@ function Earnings({ period, ask }: { period: Period; ask: Ask }) {
 }
 
 type Content = { rows: string[][]; action: string };
-function details(d: Demo): Record<Exclude<Widget,'earnings'>, Content> {
+function details(d: Demo): Record<Exclude<Widget,'earnings' | 'image'>, Content> {
   const status = d.fixed ? 'Passed' : 'Failed';
   return {
     calendar: { rows: [['10:00 AM','Design review · Mia'],['10:30 AM','90 min free'],['2:00 PM','Launch planning']], action:'Add my inbox' },
@@ -50,18 +51,19 @@ function details(d: Demo): Record<Exclude<Widget,'earnings'>, Content> {
   };
 }
 
-export function Widgets({ demo, ask, close }: { demo: Demo; ask: Ask; close: (id: Widget) => void }) {
+export function Widgets({ demo, ask, close, preparingImage }: { demo: Demo; preparingImage: boolean; ask: Ask; close: (id: Widget) => void }) {
   const info = details(demo);
   return <section aria-label="Sample widgets" className={styles.widgets} data-count={demo.widgets.length}>
     {demo.widgets.map(id => <article className={styles.card} key={id} data-widget={id}>
       <header>
         <span className={styles.icon}>{id === 'earnings' ? 'S' : <SymbolIcon name={
-          id === 'workflows' || id === 'routine' ? 'workflow' : id === 'devices' ? 'remote' :
+          id === 'image' ? 'image' : id === 'workflows' || id === 'routine' ? 'workflow' : id === 'devices' ? 'remote' :
           id === 'github' ? 'terminal' : id === 'agents' ? 'integration' : 'widget'} />}</span>
         <h2>{titles[id]}</h2>
         <button type="button" aria-label={'Remove ' + titles[id]} onClick={() => close(id)}>×</button>
       </header>
-      {id === 'earnings' ? <Earnings period={demo.period} ask={ask} /> : <>
+      {id === 'image' ? <SampleImage key={demo.imageTurn} turn={demo.imageTurn} pending={preparingImage} /> :
+        id === 'earnings' ? <Earnings period={demo.period} ask={ask} /> : <>
         <dl>{info[id].rows.map(([label, value], index) => <div key={label + index}>
           <dt>{id === 'agents' && isAgent(label) && <AgentAvatar name={label} />}{label}</dt>
           <dd className={/failed/i.test(value) ? styles.alert : /^(Passed|Online|Ready|On)$/.test(value) ? styles.positive : ''}>{value}</dd>

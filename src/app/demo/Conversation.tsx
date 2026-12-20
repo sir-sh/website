@@ -9,7 +9,7 @@ import { useMotion } from '@/components/SceneMotion';
 import { AgentAvatar, isAgent } from '@/components/AgentAvatar';
 import { SirPortrait } from '@/components/SirPortrait';
 import { SymbolIcon } from '@/components/Symbol';
-import { dismiss, respond, start, type Widget } from './dialogue';
+import { dismiss, respond, start, type Demo, type Widget } from './dialogue';
 import { useVoice } from './useVoice';
 import { FilePicker } from './FilePicker';
 import { inspectFiles, selectionError } from './files';
@@ -47,12 +47,13 @@ type Work = [string, OrbState];
 const integrations: Partial<Record<Widget, Work>> = {
   calendar: ['Calendar', 'searching'], inbox: ['Mail', 'connecting'], github: ['GitHub', 'searching'],
   earnings: ['Stripe', 'connecting'], workflows: ['Workflows', 'working'], registry: ['Registry', 'searching'],
-  devices: ['Gateway', 'connecting'], routine: ['Scheduler', 'working'],
+  image: ['Studio', 'composing'], devices: ['Gateway', 'connecting'], routine: ['Scheduler', 'working'],
 };
 const releaseTeam: Work[] = [['Scout', 'searching'], ['Editor', 'composing'], ['Reviewer', 'solving']];
 
 export function Conversation() {
   const [demo, setDemo] = useState(start);
+  const [preview, setPreview] = useState<Demo>();
   const [files, setFiles] = useState<File[]>([]);
   // Recognition can finish after the selection has changed.
   const hasAttachments = useRef(false);
@@ -123,6 +124,7 @@ export function Conversation() {
 
   function cancel() {
     generation.current++;
+    setPreview(undefined);
     window.clearTimeout(timer.current);
     setPending('');
     setSpoken(false);
@@ -142,6 +144,7 @@ export function Conversation() {
     });
     if (next === start) return reset();
     cancel();
+    if (next.imageTurn !== demo.imageTurn) setPreview(next);
     setSpoken(fromVoice);
     setPending(words);
     setWork(jobs);
@@ -151,6 +154,7 @@ export function Conversation() {
     timer.current = window.setTimeout(() => {
       setInspection('');
       setDemo(next);
+      setPreview(undefined);
       // A new widget can land above the visible area on a stacked dashboard.
       if (stage.current && stage.current.getBoundingClientRect().top < -80)
         stage.current.scrollIntoView({ block: 'start' });
@@ -201,7 +205,8 @@ export function Conversation() {
     permission.current?.showModal();
   }
 
-  const active = demo.widgets.length > 0;
+  const visible = preview ?? demo;
+  const active = visible.widgets.length > 0;
   return <div className={styles.demo}>
     <div className={styles.toolbar}>
       <h1>Talk to Sir</h1>
@@ -212,9 +217,9 @@ export function Conversation() {
       </div>
     </div>
 
-    <div ref={stage} className={styles.stage} data-layout={!active ? 'focus' : demo.widgets.length < 3 ? 'split' : 'board'}>
+    <div ref={stage} className={styles.stage} data-layout={!active ? 'focus' : visible.widgets.length < 3 ? 'split' : 'board'}>
       <div className={styles.space}>
-        {active && <Widgets demo={demo} ask={ask} close={remove} />}
+        {active && <Widgets demo={visible} preparingImage={!!preview} ask={ask} close={remove} />}
       </div>
       <div className={styles.companion}>
         <div className={styles.actor}><SirPortrait priority phase={phase} playback={voice.speaking} /></div>
