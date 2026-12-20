@@ -40,8 +40,8 @@ export default function Home() {
           <h1 id="headline">Meet Sir.<br /><em>Your digital <br />butler.</em></h1>
           <p>Ask by voice or text. Watch Sir bring up widgets, delegate to agents and walk you through the results.</p>
           <div className={styles.links}>
-            <Link href="/demo" className={styles.primary}><SymbolIcon name="mic" /> Talk to Sir</Link>
-            <Link href="#demo" className={styles.secondary}><SymbolIcon name="play" /> Guided tour</Link>
+            <Link data-wave href="/demo" className={styles.primary}><SymbolIcon name="mic" /> Talk to Sir</Link>
+            <Link data-wave href="#demo" className={styles.secondary}><SymbolIcon name="play" /> Guided tour</Link>
           </div>
           <small>Try the demo with sample data. No installation or sign-in required.</small>
         </div>
@@ -71,7 +71,7 @@ export default function Home() {
           <p>Check the steps before Sir runs your installed workflow.</p>
           <code>sir run release-notes --dry-run --input=base=HEAD~1</code>
         </div>
-        <Link href="/docs/QUICKSTART" className={styles.secondary}>Installation guide <span aria-hidden="true">→</span></Link>
+        <Link data-wave href="/docs/QUICKSTART" className={styles.secondary}>Installation guide <span aria-hidden="true">→</span></Link>
       </section>
     </div>
   );

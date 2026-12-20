@@ -167,3 +167,6 @@
   :global(html[data-motion-paused]) .shell a, :global(html[data-motion-paused]) .shell button { transform:none; }
 }
 @media(forced-colors:active) { .hero em { -webkit-text-fill-color:currentColor; } }
+
+.delegates, .delegates > span, .cue:has([data-agent]) { display:flex; align-items:center; gap:7px; }
+.delegates { flex-wrap:wrap; gap:8px 18px; margin-bottom:12px; color:#c7e4ff; font-size:.94rem; }

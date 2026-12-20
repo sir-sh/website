@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { AgentAvatar } from './AgentAvatar';
 import { SirPortrait } from './SirPortrait';
 import { useMotion } from './SceneMotion';
 import styles from '../app/home.module.css';
@@ -71,7 +72,10 @@ export function Briefing() {
       </div>}
       <div className={styles.transcript}>
         <div key={index}>
-          <span className={styles.cue}>Demo · {label}</span>
+          <span className={styles.cue}>{index === 2 && <>
+            <AgentAvatar name="Website" size={28} working />
+            <AgentAvatar name="CLI" size={28} working />
+          </>}Demo · {label}</span>
           <div>{line}</div>
         </div>
         <span className="sr-only" role="status" aria-atomic="true">{announcement}</span>

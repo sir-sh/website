@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { AgentAvatar, type AgentName } from './AgentAvatar';
 import { SirPortrait } from './SirPortrait';
 import { useEffect, useRef, useState } from 'react';
 import styles from '@/app/home.module.css';
@@ -48,15 +49,23 @@ const scenarios = [
   },
 ];
 
+const assignments: Partial<Record<string, AgentName[]>> = {
+  'git-status': ['Website', 'CLI'],
+  'release-notes': ['Scout', 'Editor'],
+  'file-compare': ['Research'],
+};
+
 const phases = ['Request', 'Workflow', 'Delegation', 'Result'];
 
 export function DashboardPreview() {
   const [selected, setSelected] = useState(0);
   const [phase, setPhase] = useState(0);
   const scenario = scenarios[selected];
+  const agents = assignments[scenario.workflow];
   const last = phase === phases.length - 1;
   const [voice, setVoice] = useState<SpeechSynthesisVoice>();
-  const [speaking, setSpeaking] = useState(false);
+  const [audio, setAudio] = useState<'idle' | 'queued' | 'playing'>('idle');
+  const playing = audio === 'playing';
   const [speechError, setSpeechError] = useState(false);
   const current = useRef<SpeechSynthesisUtterance | null>(null);
 
@@ -80,7 +89,7 @@ export function DashboardPreview() {
       current.current = null;
       window.speechSynthesis.cancel();
     }
-    setSpeaking(false);
+    setAudio('idle');
     setSpeechError(false);
   }
 
@@ -96,19 +105,26 @@ export function DashboardPreview() {
     const speech = new SpeechSynthesisUtterance(lines[phase]);
     speech.voice = voice;
     speech.lang = voice.lang;
+    speech.onstart = () => {
+      if (current.current === speech) setAudio('playing');
+    };
     speech.onboundary = () => {
       if (current.current === speech) window.dispatchEvent(new Event('sir-word'));
     };
     speech.onend = speech.onerror = (event: SpeechSynthesisEvent) => {
       if (current.current !== speech) return;
       current.current = null;
-      setSpeaking(false);
+      setAudio('idle');
       setSpeechError(event.type === 'error');
     };
     setSpeechError(false);
-    setSpeaking(true);
+    setAudio('queued');
     current.current = speech;
-    window.speechSynthesis.speak(speech);
+    try { window.speechSynthesis.speak(speech); }
+    catch {
+      stop();
+      setSpeechError(true);
+    }
   }
 
   function show(index: number, step: number) {
@@ -143,9 +159,14 @@ export function DashboardPreview() {
           )}
         </ol>
         <div className={styles.performance}>
-          <SirPortrait phase={speaking ? 'speaking' : last ? 'result' : phase === 0 ? 'listening' : 'thinking'} />
+          <SirPortrait playback={playing} phase={playing ? 'speaking' : last ? 'result' : phase === 0 ? 'listening' : 'thinking'} />
           <div className={styles.script} aria-live="polite" aria-atomic="true">
             <div key={selected + '-' + phase}>
+              {phase === 2 && agents && <div className={styles.delegates}>
+                {agents.map(name => <span key={name}>
+                  <AgentAvatar name={name} working />{name}
+                </span>)}
+              </div>}
               <p>{phase === 0 || last ? `“${lines[phase]}”` : lines[phase]}</p>
               {last && <small>{scenario.usage} during the example task</small>}
               {phase === 1 && <Link href={`/workflows#${scenario.workflow}`}>Inspect this workflow →</Link>}
@@ -153,14 +174,14 @@ export function DashboardPreview() {
           </div>
         </div>
         <div className={styles.links}>
-          <button type="button" className={styles.secondary} onClick={() => show(selected, last ? 0 : phase + 1)}>
+          <button data-wave type="button" className={styles.secondary} onClick={() => show(selected, last ? 0 : phase + 1)}>
             {last ? 'Start over ↺' : `Next · ${phases[phase + 1]} →`}
           </button>
-          {voice && <button type="button" className={styles.listen} onClick={listen} aria-pressed={speaking}>
+          {voice && <button data-wave type="button" className={styles.listen} onClick={listen} aria-pressed={audio !== 'idle'}>
             <span aria-hidden="true">{[8,14,22,12,17,8].map((h,i) =>
               <i key={i} style={{height: h, animationDelay: `${i * -85}ms`}} />
             )}</span>
-            {speaking ? 'Stop audio' : 'Read aloud'}
+            {audio !== 'idle' ? 'Stop audio' : 'Read aloud'}
           </button>}
         </div>
         {speechError && <p role="status">Audio unavailable. The transcript is above.</p>}

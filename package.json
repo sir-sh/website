@@ -15,12 +15,19 @@
   },
   "dependencies": {
     "@huggingface/transformers": "3.8.1",
+    "border-beam": "1.4.1",
+    "bot-avatars": "0.2.2",
     "gray-matter": "^4.0.3",
+    "img-fx": "0.5.1",
+    "liquid-gooey": "0.2.2",
     "markdown-it": "^14.1.1",
+    "metal-fx": "2.0.11",
     "next": "16.4.1",
     "react": "19.2.4",
     "react-dom": "19.2.4",
-    "three": "0.187.0"
+    "thinking-orbs": "0.3.2",
+    "three": "0.187.0",
+    "voice-glow": "0.5.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

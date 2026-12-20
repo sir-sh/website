@@ -5,6 +5,7 @@ export function captureAudio(
   onReady: () => void,
   onSamples: (samples: Float32Array) => void,
   fail: (message: string) => void,
+  onLevel: (level: number) => void,
 ) {
   const failed = 'Could not record this question. Check microphone access or type below.';
   const silent = 'No speech detected. Tap the microphone to try again.';
@@ -53,6 +54,7 @@ export function captureAudio(
       timer = window.setInterval(() => {
         analyser.getFloatTimeDomainData(data);
         const rms = Math.sqrt(data.reduce((sum, value) => sum + value * value, 0) / data.length);
+        onLevel(Math.min(1, rms * 8));
         const now = performance.now();
         if (rms > 0.012) {
           voiced++;
