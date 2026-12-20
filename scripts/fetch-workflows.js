@@ -25,7 +25,7 @@ async function request(url) {
   return response;
 }
 
-async function main() {
+async function buildCatalog(request) {
   const { sha: revision, commit } = await (await request(`${api}/commits/main`)).json();
   const { tree, truncated } = await (await request(`${api}/git/trees/${commit.tree.sha}?recursive=1`)).json();
 
@@ -67,12 +67,50 @@ async function main() {
     };
   }));
 
-  await writeFile(`${output}.tmp`, JSON.stringify({ source, revision, workflows }, null, 2) + '\n');
+  const pieces = await Promise.all(files.filter(({ path }) => /^pieces\/(integration|widget)\/[^/]+\.json$/.test(path))
+    .sort((a, b) => a.path.localeCompare(b.path))
+    .map(async ({ path, mode, size }) => {
+      if (mode !== '100644' || size > 4096 || !/^pieces\/(integration|widget)\/[a-z][a-z0-9-]{0,39}\.json$/.test(path)) {
+        throw new Error('Invalid piece path or file type ' + path);
+      }
+      const manifest = await (await request(raw + '/' + revision + '/' + path)).text();
+      const data = JSON.parse(manifest);
+      const { schema, kind, id, version, title, provider, focus, items } = data;
+      const fields = ['schema', 'kind', 'id', 'version', 'title', ...(kind === 'widget' ? ['items'] : ['provider', 'focus'])];
+      const providers = ['codex', 'claude', 'opencode'];
+      const tiles = ['attention', 'clock', 'comparison', 'earnings', 'requests', 'routines', 'today', 'workflows'];
+      const valid = kind === 'widget'
+        ? Array.isArray(items) && items.length && new Set(items).size === items.length && items.every(i => tiles.includes(i))
+        : providers.includes(provider) && (!providers.includes(id) || id === provider)
+          && !['catalog', 'operations', 'review', 'schedule', 'triage', 'github', 'mail', 'calendar'].includes(id)
+          && ['general', 'tests', 'docs'].includes(focus);
+      if (schema !== 1 || path !== 'pieces/' + kind + '/' + id + '.json' ||
+          !Number.isSafeInteger(version) || version < 1 || typeof title !== 'string' ||
+          version > 2147483647 || !/^[A-Za-z](?:[A-Za-z0-9 ]{0,20}[A-Za-z0-9])?$/.test(title) ||
+          typeof id !== 'string' || id.endsWith('-') || !valid || Buffer.byteLength(manifest) !== size ||
+          Object.keys(data).some(key => !fields.includes(key)) || manifest.split(':').length !== fields.length + 1) {
+        throw new Error('Invalid registry piece ' + path);
+      }
+      const description = kind === 'widget' ? 'Dashboard preset · ' + items.join(', ')
+        : 'Local ' + provider + ' integration · ' + focus;
+      return { kind, id, version, title, description, path, manifest,
+        sourceUrl: source + '/blob/' + revision + '/' + path,
+        downloadUrl: raw + '/' + revision + '/' + path };
+    }));
+
+  return { source, revision, workflows, pieces };
+}
+
+module.exports = { buildCatalog };
+
+async function main() {
+  const { source, revision, workflows, pieces } = await buildCatalog(request);
+  await writeFile(`${output}.tmp`, JSON.stringify({ source, revision, workflows, pieces }, null, 2) + '\n');
   await rename(`${output}.tmp`, output);
   console.log(`Fetched ${workflows.length} workflows from ${repository}@${revision.slice(0, 7)}`);
 }
 
-main().catch(async (error) => {
+if (require.main === module) main().catch(async (error) => {
   if (error instanceof RegistryRequestError && process.argv.includes('--allow-stale')) {
     const snapshot = await readFile(output, 'utf8').then(JSON.parse).catch(() => null);
     if (snapshot?.revision && snapshot.workflows?.length) {

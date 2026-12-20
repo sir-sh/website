@@ -8,6 +8,7 @@
     "prebuild": "node scripts/fetch-content.js && node scripts/fetch-workflows.js --allow-stale",
     "build": "next build",
     "start": "next start",
+    "test": "node --test scripts/registry.test.cjs",
     "lint": "eslint",
     "artwork": "node brand/export.mjs"
   },
