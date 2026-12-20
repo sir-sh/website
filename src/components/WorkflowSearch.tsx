@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SymbolIcon } from './Symbol';
 import type registry from '@/content/workflows.json';
 
@@ -11,22 +11,13 @@ export type Piece = {
   path: string; sourceUrl: string; downloadUrl: string; manifest: string;
 };
 
-function InstallCommand({ name }: { name: string }) {
-  const [status, setStatus] = useState('');
+function InstallCommand({ name, status, onCopy }: { name: string; status: string; onCopy: (name: string, command: string) => void }) {
   const command = 'sir piece install ' + name;
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(command);
-      setStatus('Copied');
-    } catch {
-      setStatus('Select the command to copy it manually.');
-    }
-  }
   return (
     <div>
       <div className="registry-command">
         <code className="select-all">{command}</code>
-        <button type="button" onClick={copy} aria-label={'Copy install command for ' + name}>
+        <button type="button" onClick={() => onCopy(name, command)} aria-label={'Copy install command for ' + name}>
           <SymbolIcon name={status === 'Copied' ? 'check' : 'copy'} />
         </button>
       </div>
@@ -38,6 +29,26 @@ function InstallCommand({ name }: { name: string }) {
 export function WorkflowSearch({ workflows, pieces }: { workflows: Workflows; pieces: Piece[] }) {
   const [kind, setKind] = useState('all');
   const [query, setQuery] = useState('');
+  const [feedback, setFeedback] = useState<{ name: string; text: string }>();
+  const attempt = useRef(0);
+
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = window.setTimeout(() => setFeedback(undefined), 2500);
+    return () => window.clearTimeout(timer);
+  }, [feedback]);
+
+  async function copy(name: string, command: string) {
+    const id = ++attempt.current;
+    setFeedback(undefined);
+    try {
+      await navigator.clipboard.writeText(command);
+      if (attempt.current === id) setFeedback({ name, text: 'Copied' });
+    } catch {
+      if (attempt.current === id) setFeedback({ name, text: 'Select the command to copy it manually.' });
+    }
+  }
+
   const words = query.toLowerCase().trim().split(/\s+/);
   const entries = [
     ...pieces.map(p => ({ ...p, name: p.kind + '/' + p.id, preview: p.manifest, format: 'JSON', guideUrl: null })),
@@ -70,6 +81,9 @@ export function WorkflowSearch({ workflows, pieces }: { workflows: Workflows; pi
           {matches.length ? `${matches.length} of ${entries.length} entries` : 'No matches. Try fewer words or clear the search.'}
         </p>
       </div>
+      {matches.some(entry => entry.version) && (
+        <p className="mb-4 text-sm content-muted">Piece installs require the <a className="content-link" href="https://github.com/sir-sh/cli#registry-pieces-and-local-coding-agents">development CLI</a>.</p>
+      )}
       <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 items-start">
         {matches.map(entry => (
           <li id={entry.name} key={entry.path} className="content-card registry-entry">
@@ -83,7 +97,7 @@ export function WorkflowSearch({ workflows, pieces }: { workflows: Workflows; pi
               </div>
             </div>
             <p className="my-4 content-muted text-[.94rem]">{entry.description}</p>
-            {entry.version ? <InstallCommand name={entry.name} /> : <code className="text-sm">{entry.name}</code>}
+            {entry.version ? <InstallCommand name={entry.name} onCopy={copy} status={feedback?.name === entry.name ? feedback.text : ''} /> : <code className="text-sm">{entry.name}</code>}
             <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">
               {entry.guideUrl && <a href={entry.guideUrl} className="content-link">Workflow guide</a>}
               <a href={entry.sourceUrl} className="content-link">View on GitHub</a>

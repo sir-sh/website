@@ -36,14 +36,14 @@ export default function Home() {
     <div className={styles.home}>
       <section className={styles.hero} aria-labelledby="headline">
         <div>
-          <div className={styles.label}><i /> Local agent workspace</div>
+          <div className={styles.label}><i /> Local workspace preview</div>
           <h1 id="headline">Meet Sir.<br /><em>Your digital <br />butler.</em></h1>
           <p>Talk or type to one assistant. Sir finds a workflow, hands tasks to your agents and brings back the results.</p>
           <div className={styles.links}>
             <Link href="/docs/QUICKSTART" className={styles.primary}>Install Sir for free <span aria-hidden="true">↗</span></Link>
             <Link href="#demo" className={styles.secondary}><SymbolIcon name="play" /> Try the demo</Link>
           </div>
-          <small>Free local CLI for Linux and macOS</small>
+          <small>The free CLI runs workflows on Linux and macOS. Voice and agent delegation are in preview.</small>
         </div>
         <div className={styles.portrait}>
           <SirPortrait priority />
