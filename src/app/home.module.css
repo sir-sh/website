@@ -145,6 +145,6 @@
   .primary:hover, .secondary:hover, .listen:hover { transform:translateY(-2px); }
   .primary:active, .secondary:active, .listen:active { transform:scale(.97); }
   .mobileNav[open] nav { animation:fade .2s ease-out; }
-  :global(html[data-motion-paused]) .home a, :global(html[data-motion-paused]) .home button { transform:none; }
+  :global(html[data-motion-paused]) .shell a, :global(html[data-motion-paused]) .shell button { transform:none; }
 }
 @media(forced-colors:active) { .hero em { -webkit-text-fill-color:currentColor; } }

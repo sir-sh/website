@@ -60,7 +60,13 @@
   .registry-entry details[open] pre { animation:surface-in .2s ease-out; }
 }
 @keyframes surface-in { from { opacity:.1; transform:translateY(5px); } }
-html[data-motion-paused] body *,html[data-motion-paused] body *::before { animation:none; transition:none; }
+/* User pause takes priority over each component's interactive states. */
+html[data-motion-paused] body *,
+html[data-motion-paused] body *::before,
+html[data-motion-paused] body *::after {
+  animation:none !important;
+  transition:none !important;
+}
 html[data-motion-paused] .registry-entry:hover { transform:none; }
 @media(max-width:420px) {
   .brand-group { gap:5px; }
