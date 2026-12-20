@@ -5,6 +5,7 @@ import { ThinkingOrb, type OrbState } from 'thinking-orbs';
 import { VoiceBeam } from 'voice-glow';
 import { BorderBeam } from 'border-beam';
 import { useMotion } from '@/components/SceneMotion';
+import { AgentAvatar, isAgent } from '@/components/AgentAvatar';
 import { SirPortrait } from '@/components/SirPortrait';
 import { SymbolIcon } from '@/components/Symbol';
 import { dismiss, respond, start, type Widget } from './dialogue';
@@ -198,8 +199,11 @@ export function Conversation() {
                 <span className={styles.activityLabel}>Working on it</span>
                 {work.map(([name, state]) => (
                   <span key={name}>
-                    <ThinkingOrb aria-hidden="true" size={32} theme="dark" color="#79dfff"
-                      state={state} paused={motion !== 'active'} />
+                    <span className={styles.workIcon}>
+                      {isAgent(name) && <AgentAvatar name={name} working size={44} />}
+                      <ThinkingOrb aria-hidden="true" size={isAgent(name) ? 20 : 32} theme="dark" color="#79dfff"
+                        state={state} paused={motion !== 'active'} />
+                    </span>
                     {name}
                   </span>
                 ))}

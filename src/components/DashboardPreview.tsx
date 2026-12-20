@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { AgentAvatar, type AgentName } from './AgentAvatar';
 import { SirPortrait } from './SirPortrait';
 import { useEffect, useRef, useState } from 'react';
 import styles from '@/app/home.module.css';
@@ -48,12 +49,19 @@ const scenarios = [
   },
 ];
 
+const assignments: Partial<Record<string, AgentName[]>> = {
+  'git-status': ['Website', 'CLI'],
+  'release-notes': ['Scout', 'Editor'],
+  'file-compare': ['Research'],
+};
+
 const phases = ['Request', 'Workflow', 'Delegation', 'Result'];
 
 export function DashboardPreview() {
   const [selected, setSelected] = useState(0);
   const [phase, setPhase] = useState(0);
   const scenario = scenarios[selected];
+  const agents = assignments[scenario.workflow];
   const last = phase === phases.length - 1;
   const [voice, setVoice] = useState<SpeechSynthesisVoice>();
   const [audio, setAudio] = useState<'idle' | 'queued' | 'playing'>('idle');
@@ -154,6 +162,11 @@ export function DashboardPreview() {
           <SirPortrait playback={playing} phase={playing ? 'speaking' : last ? 'result' : phase === 0 ? 'listening' : 'thinking'} />
           <div className={styles.script} aria-live="polite" aria-atomic="true">
             <div key={selected + '-' + phase}>
+              {phase === 2 && agents && <div className={styles.delegates}>
+                {agents.map(name => <span key={name}>
+                  <AgentAvatar name={name} working />{name}
+                </span>)}
+              </div>}
               <p>{phase === 0 || last ? `“${lines[phase]}”` : lines[phase]}</p>
               {last && <small>{scenario.usage} during the example task</small>}
               {phase === 1 && <Link href={`/workflows#${scenario.workflow}`}>Inspect this workflow →</Link>}

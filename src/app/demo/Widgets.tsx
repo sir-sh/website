@@ -1,4 +1,5 @@
 import { dollars, percent, sales, titles, total, type Demo, type Period, type Widget } from './dialogue';
+import { AgentAvatar, isAgent } from '@/components/AgentAvatar';
 import { SymbolIcon } from '@/components/Symbol';
 import styles from './demo.module.css';
 
@@ -61,8 +62,8 @@ export function Widgets({ demo, ask, close }: { demo: Demo; ask: Ask; close: (id
         <button type="button" aria-label={'Remove ' + titles[id]} onClick={() => close(id)}>×</button>
       </header>
       {id === 'earnings' ? <Earnings period={demo.period} ask={ask} /> : <>
-        <dl>{info[id].rows.map(([label, value]) => <div key={label}>
-          <dt>{label}</dt>
+        <dl>{info[id].rows.map(([label, value], index) => <div key={label + index}>
+          <dt>{id === 'agents' && isAgent(label) && <AgentAvatar name={label} />}{label}</dt>
           <dd className={/failed/i.test(value) ? styles.alert : /^(Passed|Online|Ready|On)$/.test(value) ? styles.positive : ''}>{value}</dd>
         </div>)}</dl>
         <button data-wave type="button" className={styles.action} onClick={() => ask(info[id].action)}>{info[id].action} →</button>

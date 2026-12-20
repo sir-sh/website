@@ -133,7 +133,11 @@
 
 .activity { display:flex; flex-wrap:wrap; justify-content:center; gap:4px 20px; font-size:16px; letter-spacing:0; color:#d5ebff; }
 .activity > span { display:inline-flex; gap:6px; align-items:center; }
-.activity canvas { filter:brightness(1.45) drop-shadow(0 0 6px #329aff90); }
+.workIcon { display:inline-flex; position:relative; flex:none; }
+.workIcon > [data-agent] + canvas { position:absolute; bottom:-1px; right:-3px; border-radius:50%; background:#05132c; }
+.card[data-widget=agents] dl > div { align-items:center; padding:6px 0; }
+.card[data-widget=agents] dt { display:flex; align-items:center; gap:9px; color:#e7f3ff; font-weight:550; }
+.workIcon > canvas { filter:brightness(1.45) drop-shadow(0 0 6px #329aff90); }
 .activity .activityLabel { width:100%; justify-content:center; font-size:18px; color:white; }
 
 .picker { position:relative; flex:none; width:40px; height:40px; z-index:3; }
