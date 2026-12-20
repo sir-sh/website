@@ -60,6 +60,7 @@
   overflow:clip; overflow-clip-margin:14px;
   position:absolute; inset:0; border-radius:50%; pointer-events:none; background:transparent;
 }
+.dispatch .rim[data-paused] { visibility:hidden !important; }
 .dispatch .rim span { pointer-events:none; }
 @media (forced-colors:active) {
   .dispatch .rim { display:none; }

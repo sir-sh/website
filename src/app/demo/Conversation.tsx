@@ -21,15 +21,20 @@ const MetalFx = dynamic(() => import('metal-fx').then(module => module.MetalFx),
 // WebGL can pass the initial support check and still fail on OffscreenCanvas.
 // Keep the boundary around the decoration so the draft and button survive.
 class SendRim extends Component<{ active: boolean }> {
-  state = { failed: false };
+  state = { failed: false, started: false };
+
+  // Reuse the same graphics context across drafts, even on rapid delete/retype.
+  static getDerivedStateFromProps({ active }: { active: boolean }) {
+    return active ? { started: true } : null;
+  }
 
   static getDerivedStateFromError() { return { failed: true }; }
 
   render() {
-    if (!this.props.active || this.state.failed) return null;
+    if (!this.state.started || this.state.failed) return null;
     return (
       <MetalFx aria-hidden="true" className={styles.rim} variant="circle" theme="dark"
-        preset="chromatic" ringCssPx={3} glowGain={0.65} innerShadow>
+        paused={!this.props.active} preset="chromatic" ringCssPx={3} glowGain={0.65} innerShadow>
         <span />
       </MetalFx>
     );
