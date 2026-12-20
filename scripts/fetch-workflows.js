@@ -84,7 +84,9 @@ async function buildCatalog(request) {
         : providers.includes(provider) && (!providers.includes(id) || id === provider)
           && !['catalog', 'operations', 'review', 'schedule', 'triage', 'github', 'mail', 'calendar'].includes(id)
           && ['general', 'tests', 'docs'].includes(focus);
-      if (schema !== 1 || path !== 'pieces/' + kind + '/' + id + '.json' ||
+      // PHP reads the original bytes. JSON.parse alone conflates 1, 1.0 and 1e0.
+      const nonIntegerToken = /:\s*\d+[.eE]/.test(manifest);
+      if (nonIntegerToken || !['integration', 'widget'].includes(kind) || schema !== 1 || path !== 'pieces/' + kind + '/' + id + '.json' ||
           !Number.isSafeInteger(version) || version < 1 || typeof title !== 'string' ||
           version > 2147483647 || !/^[A-Za-z](?:[A-Za-z0-9 ]{0,20}[A-Za-z0-9])?$/.test(title) ||
           typeof id !== 'string' || id.endsWith('-') || !valid || Buffer.byteLength(manifest) !== size ||
