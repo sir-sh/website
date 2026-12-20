@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { SirPortrait } from './SirPortrait';
 import { useEffect, useRef, useState } from 'react';
 import styles from '@/app/home.module.css';
 
@@ -95,6 +96,9 @@ export function DashboardPreview() {
     const speech = new SpeechSynthesisUtterance(lines[phase]);
     speech.voice = voice;
     speech.lang = voice.lang;
+    speech.onboundary = () => {
+      if (current.current === speech) window.dispatchEvent(new Event('sir-demo-word'));
+    };
     speech.onend = speech.onerror = (event: SpeechSynthesisEvent) => {
       if (current.current !== speech) return;
       current.current = null;
@@ -138,11 +142,14 @@ export function DashboardPreview() {
             </li>
           )}
         </ol>
-        <div className={styles.script} aria-live="polite" aria-atomic="true">
-          <div key={selected + '-' + phase}>
-            <p>{phase === 0 || last ? `“${lines[phase]}”` : lines[phase]}</p>
-            {last && <small>{scenario.usage} during the example task</small>}
-            {phase === 1 && <Link href={`/workflows#${scenario.workflow}`}>Inspect this workflow →</Link>}
+        <div className={styles.performance}>
+          <SirPortrait phase={speaking ? 'speaking' : last ? 'result' : phase === 0 ? 'listening' : 'thinking'} />
+          <div className={styles.script} aria-live="polite" aria-atomic="true">
+            <div key={selected + '-' + phase}>
+              <p>{phase === 0 || last ? `“${lines[phase]}”` : lines[phase]}</p>
+              {last && <small>{scenario.usage} during the example task</small>}
+              {phase === 1 && <Link href={`/workflows#${scenario.workflow}`}>Inspect this workflow →</Link>}
+            </div>
           </div>
         </div>
         <div className={styles.links}>

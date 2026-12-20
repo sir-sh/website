@@ -78,6 +78,9 @@
 .player { min-width:0; display:flex; flex-direction:column; padding:clamp(18px,2.4vw,36px); border:1px solid #2c4264; border-radius:18px; background:#040b1b; }
 .player ol { display:flex; flex-wrap:wrap; gap:4px; margin:20px 0; }
 .player ol button { padding:10px; font-size:.9rem; }
+.performance { display:flex; align-items:center; gap:12px; min-height:175px; flex:1; }
+.performance > div:first-child { width:36%; flex:none; }
+.performance .script p { font-size:clamp(19px,1.65vw,26px); }
 .script { flex:1; padding-block:15px; }
 .script p { font-size:clamp(21px,2.25vw,32px); line-height:1.3; letter-spacing:-.025em; }
 .script a, .script small { display:block; margin-top:12px; color:var(--accent); }
@@ -90,7 +93,7 @@
 .feature a:hover { text-decoration:underline; }
 .closing { padding:clamp(20px,4vw,46px); margin-bottom:60px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:20px; border-radius:22px; background:#0b1a34; }
 .closing code { color:var(--accent); overflow-wrap:anywhere; }
-@media(max-width:1050px) {
+@media(max-width:1120px) {
   .desktopNav { display:none; }
   .mobileNav { display:block; margin-left:auto; position:relative; z-index:5; }
   .mobileNav summary { display:flex; align-items:center; gap:6px; cursor:pointer; padding:11px 6px; }
@@ -115,6 +118,10 @@
   .feature > div:last-child { grid-column:1/-1; }
   .footer nav a { padding-inline:8px; }
 }
+@media(max-width:650px) {
+  .performance { flex-direction:column; gap:0; align-items:stretch; }
+  .performance > div:first-child { width:165px; margin:-10px auto 0; }
+}
 @media(max-width:500px) {
   .primary,.secondary,.listen,.header .primary { padding-inline:12px; font-size:.88rem; border-radius:12px; }
   .header .primary { padding-inline:10px; }
@@ -125,5 +132,19 @@
   .player .links { margin-top:10px; }
   .player .label { font-size:.65rem; }
   .script { padding-top:0; }
+}
+@media(max-width:365px) {
+  .wordmark { font-size:27px; }
+  .header .primary { padding-inline:8px; }
+  .header .primary span { display:none; }
+  .header { gap:5px; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .hero > div:first-child { animation:fade .38s ease-out; }
+  .primary, .secondary, .listen { transition:filter .15s, border-color .15s, transform .18s; }
+  .primary:hover, .secondary:hover, .listen:hover { transform:translateY(-2px); }
+  .primary:active, .secondary:active, .listen:active { transform:scale(.97); }
+  .mobileNav[open] nav { animation:fade .2s ease-out; }
+  :global(html[data-motion-paused]) .home a, :global(html[data-motion-paused]) .home button { transform:none; }
 }
 @media(forced-colors:active) { .hero em { -webkit-text-fill-color:currentColor; } }
