@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { SirPortrait } from '@/components/SirPortrait';
 import { SymbolIcon } from '@/components/Symbol';
-import { respond, start, type Widget } from './dialogue';
+import { dismiss, respond, start, type Widget } from './dialogue';
 import { useVoice } from './useVoice';
 import { Widgets } from './Widgets';
 import styles from './demo.module.css';
@@ -71,8 +71,7 @@ export function Conversation() {
 
   function remove(id: Widget) {
     cancel();
-    const widgets = demo.widgets.filter(item => item !== id);
-    setDemo({ ...demo, widgets, topic: widgets[0], offer: undefined });
+    setDemo(dismiss(demo, [id]));
     input.current?.focus({ preventScroll: true });
   }
 

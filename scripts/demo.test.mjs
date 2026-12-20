@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { start, respond, total, titles } from '../src/app/demo/dialogue.ts';
+import { dismiss, start, respond, total, titles } from '../src/app/demo/dialogue.ts';
 
 test('voice punctuation and follow-ups share the chart and its totals', () => {
   const earnings = respond(start, 'Hey Sir, check this week’s Stripe earnings.');
@@ -84,4 +84,16 @@ test('unavailable dates never invent results or leave stale proposals', () => {
   const last = respond(start, 'How much last month?');
   assert.match(last.answer, /only have figures/);
   assert.deepEqual(last.widgets, []);
+  assert.match(respond(last, 'And last month?').answer, /only have figures/);
+});
+
+test('closing a secondary widget preserves the visible question', () => {
+  const offer = respond(respond(start, 'Show calendar'), 'Add workflows');
+  const remaining = dismiss(offer, ['calendar']);
+  assert.equal(remaining.answer, offer.answer);
+  assert.equal(respond(remaining, 'Yes').fixed, true);
+  assert.equal(respond(respond(offer,'Hide calendar'), 'Yes').fixed, true);
+  const closed = dismiss(offer, ['workflows']);
+  assert.doesNotMatch(closed.answer, /retry/);
+  assert.equal(respond(closed, 'Yes').fixed, false);
 });
