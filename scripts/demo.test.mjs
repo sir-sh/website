@@ -108,3 +108,11 @@ test('widget summaries and dates stay with the visible calendar', () => {
   assert.deepEqual(date.widgets, ['calendar']);
   assert.match(respond(date, 'How much did we earn last month?').answer, /only have figures/);
 });
+
+test('briefing supports earnings questions and keeps related widgets for today', () => {
+  const board = respond(start, 'Give me a briefing');
+  assert.deepEqual(respond(board, 'And today?').widgets, board.widgets);
+  const earnings = respond(board, 'What did we earn this week?');
+  assert.equal(earnings.topic, 'earnings');
+  assert.match(earnings.answer, /5,280/);
+});

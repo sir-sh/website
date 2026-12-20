@@ -60,7 +60,7 @@ function describe(topic: Widget, state: Demo): [string, string[]] {
 }
 
 const patterns: [Widget, RegExp][] = [
-  ['earnings', /\b(stripe|earnings?|earned|sales|money|revenue|income|finance|profit|payouts?|payments?|made|did i make|did we make|financial)\b/],
+  ['earnings', /\b(stripe|earnings?|earns?|earned|sales|money|revenue|income|finance|profit|payouts?|payments?|made|did i make|did we make|financial)\b/],
   ['calendar', /\b(calendar|agenda|meetings?|appointments?|events?|schedule|plans?|free time)\b/],
   ['inbox', /\b(emails?|e mails?|mail|inbox|messages?|unread)\b/],
   ['github', /\b(git ?hub|git|prs?|pull requests?|repositories|repos?|commits?|code changes?)\b/],
@@ -146,7 +146,7 @@ export function respond(previous: Demo, message: string): Demo {
   const compare = /\b(compar\w*|versus|vs|difference|both weeks|how much more)\b/.test(q);
   const period: Period = /\b(today|daily|day)\b/.test(q) ? 'today' : /\bmonth(ly)?\b/.test(q) ? 'month' :
     /\b(last|previous) week\b/.test(q) && !compare && !q.includes('this week') ? 'previous' : 'week';
-  const calendarPeriod = /\b(today|tomorrow|yesterday|week|month|year)\b/.test(q);
+  const calendarPeriod = /\b(last month|previous month|yesterday|tomorrow|last year|this year)\b/.test(q);
   if (!matches.length && state.topic === 'calendar' && calendarPeriod && !compare && !/\bhow much\b/.test(q)) {
     matches.push('calendar');
   }
