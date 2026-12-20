@@ -36,3 +36,11 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 
 [![advertisement](https://ads.servead.net/i/50909f53-1c2d-4046-9f77-45d47349433c.svg)](https://ads.servead.net/c/50909f53-1c2d-4046-9f77-45d47349433c)
+
+## Visitor demo
+
+`/demo` is an English, in-browser walkthrough. The text router uses fixed fixtures, never a gateway account. It has no server-side conversation or microphone endpoint.
+
+Use `npm run dev` or `npm run build` so the speech runtime is copied into the generated public directory. The microphone chooser offers browser transcription and optional local Whisper transcription on supported devices. Browser recognition can use the browser vendor's service. Local mode fetches the pinned English model from Hugging Face after explicit selection, then waits for a separate tap before requesting audio. Neither path requires a project API key. Speech output uses browser speech synthesis.
+
+Run `npm test` with Node 22.13+ for dialogue and catalog coverage. For a browser smoke test, ask for Stripe earnings, compare weeks, add a calendar and reset. Verify that microphone cancellation discards pending speech and that declining microphone access still allows text entry.

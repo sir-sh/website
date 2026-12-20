@@ -111,7 +111,7 @@
 .feature a:hover { text-decoration:underline; }
 .closing { padding:clamp(20px,4vw,46px); margin-bottom:60px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:20px; border-radius:22px; background:#0b1a34; }
 .closing code { color:var(--accent); overflow-wrap:anywhere; }
-@media(max-width:1120px) {
+@media(max-width:1200px) {
   .desktopNav { display:none; }
   .mobileNav { display:block; margin-left:auto; position:relative; z-index:5; }
   .mobileNav summary { display:flex; align-items:center; gap:6px; cursor:pointer; padding:11px 6px; }
