@@ -161,10 +161,10 @@ export function DashboardPreview() {
           </div>
         </div>
         <div className={styles.links}>
-          <button type="button" className={styles.secondary} onClick={() => show(selected, last ? 0 : phase + 1)}>
+          <button data-wave type="button" className={styles.secondary} onClick={() => show(selected, last ? 0 : phase + 1)}>
             {last ? 'Start over ↺' : `Next · ${phases[phase + 1]} →`}
           </button>
-          {voice && <button type="button" className={styles.listen} onClick={listen} aria-pressed={audio !== 'idle'}>
+          {voice && <button data-wave type="button" className={styles.listen} onClick={listen} aria-pressed={audio !== 'idle'}>
             <span aria-hidden="true">{[8,14,22,12,17,8].map((h,i) =>
               <i key={i} style={{height: h, animationDelay: `${i * -85}ms`}} />
             )}</span>

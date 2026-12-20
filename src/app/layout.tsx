@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import Link from "next/link";
+import { ActionWaves } from "@/components/ActionWaves";
 import { SceneMotion } from "@/components/SceneMotion";
 import { SiteNavigation } from "@/components/SiteNavigation";
 import styles from "./home.module.css";
@@ -19,6 +20,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={styles.shell}>
+        <ActionWaves />
         <div className={styles.frame}>
           <header className={styles.header}>
             <div className="brand-group">
@@ -26,7 +28,7 @@ export default function RootLayout({
               <SceneMotion />
             </div>
             <SiteNavigation />
-            <Link href="/docs/QUICKSTART" className={styles.primary}>Install Sir <span aria-hidden="true">↗</span></Link>
+            <Link data-wave href="/docs/QUICKSTART" className={styles.primary}>Install Sir <span aria-hidden="true">↗</span></Link>
           </header>
           <main className={styles.main}>{children}</main>
           <footer className={styles.footer}>

@@ -18,7 +18,7 @@ function InstallCommand({ name, status, onCopy }: { name: string; status: string
     <div>
       <div className="registry-command">
         <code className="select-all">{command}</code>
-        <button type="button" onClick={() => onCopy(name, command)} aria-label={'Copy install command for ' + name}>
+        <button data-wave type="button" onClick={() => onCopy(name, command)} aria-label={'Copy install command for ' + name}>
           <SymbolIcon name={status === 'Copied' ? 'check' : 'copy'} />
         </button>
       </div>

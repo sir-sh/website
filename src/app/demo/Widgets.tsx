@@ -65,7 +65,7 @@ export function Widgets({ demo, ask, close }: { demo: Demo; ask: Ask; close: (id
           <dt>{label}</dt>
           <dd className={/failed/i.test(value) ? styles.alert : /^(Passed|Online|Ready|On)$/.test(value) ? styles.positive : ''}>{value}</dd>
         </div>)}</dl>
-        <button type="button" className={styles.action} onClick={() => ask(info[id].action)}>{info[id].action} →</button>
+        <button data-wave type="button" className={styles.action} onClick={() => ask(info[id].action)}>{info[id].action} →</button>
       </>}
     </article>)}
   </section>;

@@ -63,7 +63,7 @@ export default function RemotePage() {
               <li>At launch, a free hosted account will let you sign in and upgrade. The free plan includes zero device pairing slots.</li>
             </ul>
             <div className="mt-auto pt-5">
-              <Link href="/docs/QUICKSTART" className={styles.primary}>Get started with Sir</Link>
+              <Link data-wave href="/docs/QUICKSTART" className={styles.primary}>Get started with Sir</Link>
             </div>
           </article>
 

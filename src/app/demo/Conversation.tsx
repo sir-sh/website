@@ -210,7 +210,7 @@ export function Conversation() {
       </div>
       <div className={styles.console}>
         <div role="group" aria-label="Try asking" className={styles.suggestions}>
-          {demo.suggestions.map(text => <button key={text} type="button" onClick={() => ask(text)}>{text}</button>)}
+          {demo.suggestions.map(text => <button data-wave key={text} type="button" onClick={() => ask(text)}>{text}</button>)}
         </div>
         <form className={styles.composer} data-voice-glow={glow} onDragOver={event => {
           if (event.dataTransfer.types.includes('Files')) event.preventDefault();
@@ -227,7 +227,7 @@ export function Conversation() {
           if (window.matchMedia('(pointer: coarse)').matches) input.current?.blur();
         }}>
           <FilePicker motion={motion === 'active'} add={addFiles} />
-          {(voice.mic || voice.local) && <button className={styles.mic} type="button" onClick={microphone} aria-pressed={!!voice.busy || voice.listening}
+          {(voice.mic || voice.local) && <button data-wave className={styles.mic} type="button" onClick={microphone} aria-pressed={!!voice.busy || voice.listening}
             title={voice.listening || voice.busy ? 'Cancel listening' : 'Talk to Sir'} aria-label={voice.listening || voice.busy ? 'Cancel listening' : 'Use microphone'}>
             <SymbolIcon name={voice.listening || voice.busy ? 'stop' : 'mic'} />
           </button>}
@@ -237,7 +237,7 @@ export function Conversation() {
               if (voice.listening || voice.speaking || voice.busy) voice.stop();
               setDraft(event.target.value);
             }} />
-          <button type="submit" className={styles.send} disabled={!draft.trim() && !files.length} aria-label="Send message"><SymbolIcon name="send" /></button>
+          <button data-wave type="submit" className={styles.send} disabled={!draft.trim() && !files.length} aria-label="Send message"><SymbolIcon name="send" /></button>
           {/* Keep the form and its focus intact when visitors pause motion. */}
           {motion === 'active' && glow && (
             <VoiceBeam className={styles.voiceGlow} aria-hidden="true" theme="dark"
@@ -265,7 +265,7 @@ export function Conversation() {
         </div>}
         {fileError && <p className={styles.notice} role="alert">{fileError}</p>}
         <div className={styles.options}>
-          {voice.speakers && <button type="button" aria-pressed={sound} onClick={() => {
+          {voice.speakers && <button data-wave type="button" aria-pressed={sound} onClick={() => {
             enableVoice(!sound);
             if (voice.busy) return;
             if (sound && !voice.listening) voice.stop();
@@ -292,11 +292,11 @@ export function Conversation() {
       <p>Ask one question in English per tap. Leave out private details. {voice.speakers && !mode && 'Spoken replies start on. You can mute them any time.'}</p>
       {voice.mic && <>
         <p>Your browser may send audio to its speech provider for transcription.</p>
-        <button className={styles.confirm} type="button" onClick={() => startMic('browser')}>Start listening</button>
+        <button data-wave className={styles.confirm} type="button" onClick={() => startMic('browser')}>Start listening</button>
       </>}
       {voice.local && <>
         <p>On-device mode keeps audio here. {!voice.localReady && 'It downloads about 65 MB, including a model from Hugging Face. Tap the mic after it loads.'}</p>
-        <button type="button" onClick={() => startMic('device')}>{voice.localReady ? 'Use on-device mic' : 'Load on-device voice'}</button>
+        <button data-wave type="button" onClick={() => startMic('device')}>{voice.localReady ? 'Use on-device mic' : 'Load on-device voice'}</button>
       </>}
       <div><button type="button" onClick={() => permission.current?.close()}>Keep typing</button></div>
     </dialog>

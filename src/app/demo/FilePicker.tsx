@@ -29,7 +29,7 @@ export function FilePicker({ motion, add }: { motion: boolean; add: (files: File
     <Liquid className={styles.liquid} fill="#1b54bb" blur={5} contrast={21} filterPadding={200}
       shadow="0 3px 7px rgba(2,6,23,.44)">
       <Liquid.Item radius={20} style={{position:'absolute', left:0, bottom:0, zIndex:2}}>
-        <button type="button" ref={toggle} aria-label={open ? 'Close attachments' : 'Add attachments'}
+        <button data-wave={open ? undefined : true} type="button" ref={toggle} aria-label={open ? 'Close attachments' : 'Add attachments'}
           title="Up to 3 files · 1 MiB total" aria-expanded={open} onClick={() => setOpen(!open)}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" /></svg>
         </button>
