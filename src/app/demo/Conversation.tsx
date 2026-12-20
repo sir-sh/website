@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Component, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { ThinkingOrb, type OrbState } from 'thinking-orbs';
 import { VoiceBeam } from 'voice-glow';
 import { BorderBeam } from 'border-beam';
@@ -14,6 +15,26 @@ import { FilePicker } from './FilePicker';
 import { inspectFiles, selectionError } from './files';
 import { Widgets } from './Widgets';
 import styles from './demo.module.css';
+
+const MetalFx = dynamic(() => import('metal-fx').then(module => module.MetalFx), { ssr: false });
+
+// WebGL can pass the initial support check and still fail on OffscreenCanvas.
+// Keep the boundary around the decoration so the draft and button survive.
+class SendRim extends Component<{ active: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() { return { failed: true }; }
+
+  render() {
+    if (!this.props.active || this.state.failed) return null;
+    return (
+      <MetalFx aria-hidden="true" className={styles.rim} variant="circle" theme="dark"
+        preset="chromatic" ringCssPx={3} glowGain={0.65} innerShadow>
+        <span />
+      </MetalFx>
+    );
+  }
+}
 
 type Turn = { question: string; answer: string };
 
@@ -54,6 +75,7 @@ export function Conversation() {
   const input = useRef<HTMLInputElement>(null);
   const voice = useVoice();
   const motion = useMotion();
+  const ready = !!draft.trim() || files.length > 0;
   const processing = voice.transcribing || (spoken && !!pending);
   const glow = processing ? 'processing' : voice.listening ? 'listening' : undefined;
   const question = pending || turns.at(-1)?.question;
@@ -241,7 +263,12 @@ export function Conversation() {
               if (voice.listening || voice.speaking || voice.busy) voice.stop();
               setDraft(event.target.value);
             }} />
-          <button data-wave type="submit" className={styles.send} disabled={!draft.trim() && !files.length} aria-label="Send message"><SymbolIcon name="send" /></button>
+          <div className={styles.dispatch}>
+            <button data-wave type="submit" className={styles.send} disabled={!ready} aria-label="Send message">
+              <SymbolIcon name="send" />
+            </button>
+            <SendRim active={ready && motion === 'active'} />
+          </div>
           {/* Keep the form and its focus intact when visitors pause motion. */}
           {motion === 'active' && glow && (
             <VoiceBeam className={styles.voiceGlow} aria-hidden="true" theme="dark"

@@ -48,7 +48,23 @@
   background:linear-gradient(#277ef6,#084dc7);
 }
 .composer .mic[aria-pressed=true] { border-color:#9cffe2; background:#04755d; }
+.dispatch { position:relative; flex:none; }
 .composer .send { background:#234881; color:white; }
+.composer .send:enabled {
+  background:radial-gradient(ellipse at 50% 12%,#2184f9,#0f52c9 59%,#062970);
+  box-shadow:inset 0 0 0 2px #a9d8ff,inset 0 3px 8px #bdefff99,0 0 16px #227dff80;
+}
+.composer .send:enabled:is(:hover,:focus-visible) { filter:brightness(1.15); }
+.dispatch .rim {
+  /* Contain the oversized glow canvas on narrow screens. */
+  overflow:clip; overflow-clip-margin:14px;
+  position:absolute; inset:0; border-radius:50%; pointer-events:none; background:transparent;
+}
+.dispatch .rim span { pointer-events:none; }
+@media (forced-colors:active) {
+  .dispatch .rim { display:none; }
+  .composer .send { border:1px solid ButtonText; }
+}
 .options { justify-content:center; flex-wrap:wrap; gap:2px; margin-top:7px; }
 .options button { display:flex; align-items:center; gap:6px; }
 .options button[aria-pressed=true] { color:#7decc7; }
