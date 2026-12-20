@@ -60,13 +60,14 @@ export function useVoice() {
     };
     update();
     const hide = () => { if (document.hidden) stop(); };
+    const leave = () => stop();
     synth?.addEventListener('voiceschanged', update);
     document.addEventListener('visibilitychange', hide);
-    window.addEventListener('pagehide', hide);
+    window.addEventListener('pagehide', leave);
     return () => {
       synth?.removeEventListener('voiceschanged', update);
       document.removeEventListener('visibilitychange', hide);
-      window.removeEventListener('pagehide', hide);
+      window.removeEventListener('pagehide', leave);
       stop();
       worker.current?.terminate();
       worker.current = null;

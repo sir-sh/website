@@ -71,3 +71,17 @@ test('natural phrasing keeps explicit topics and reset semantics', () => {
   assert.match(respond(daily, 'What meetings do I have tomorrow?').answer, /calendar/);
   assert.equal(respond(daily, 'Hey Sir, start over.'), start);
 });
+
+test('unavailable dates never invent results or leave stale proposals', () => {
+  for (const q of ['Show my workflows', 'Show my agents']) {
+    const calendar = respond(respond(start,q), 'What meetings do I have tomorrow?');
+    assert.deepEqual(calendar.widgets, ['calendar']);
+    const after = respond(calendar, 'Yes');
+    assert.equal(after.fixed, false);
+    assert.equal(after.drafted, false);
+    assert.deepEqual(after.widgets, ['calendar']);
+  }
+  const last = respond(start, 'How much last month?');
+  assert.match(last.answer, /only have figures/);
+  assert.deepEqual(last.widgets, []);
+});
