@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { SirPortrait } from '@/components/SirPortrait';
 import { SymbolIcon } from '@/components/Symbol';
-import { isReset, respond, start, type Widget } from './dialogue';
+import { respond, start, type Widget } from './dialogue';
 import { useVoice } from './useVoice';
 import { Widgets } from './Widgets';
 import styles from './demo.module.css';
@@ -23,14 +23,14 @@ export function Conversation() {
   }
   const [writing, setWriting] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
-  const [consent, setConsent] = useState(false);
+  const [mode, setMode] = useState<'browser' | 'device'>();
   const timer = useRef<number | undefined>(undefined);
   const history = useRef<HTMLDialogElement>(null);
   const permission = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const voice = useVoice();
   const question = pending || turns.at(-1)?.question;
-  const phase = voice.listening ? 'listening' : pending ? 'thinking' : voice.speaking ? 'speaking' :
+  const phase = voice.listening ? 'listening' : pending || voice.busy ? 'thinking' : voice.speaking ? 'speaking' :
     writing && draft.trim() ? 'listening' : question ? 'result' : 'idle';
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -44,10 +44,10 @@ export function Conversation() {
   function ask(value: string) {
     const words = value.trim().slice(0, 320);
     if (!words) return;
-    if (isReset(words)) return reset();
+    const next = respond(demo, words);
+    if (next === start) return reset();
     cancel();
     setPending(words);
-    const next = respond(demo, words);
     timer.current = window.setTimeout(() => {
       setDemo(next);
       // A new widget can land above the visible area on a stacked dashboard.
@@ -64,7 +64,7 @@ export function Conversation() {
     setDraft('');
     setDemo(start);
     setTurns([]);
-    setConsent(false);
+    setMode(undefined);
     enableVoice(false);
     input.current?.focus();
   }
@@ -76,17 +76,18 @@ export function Conversation() {
     input.current?.focus({ preventScroll: true });
   }
 
-  function startMic() {
+  function startMic(choice: 'browser' | 'device') {
     permission.current?.close();
-    if (!consent) enableVoice(voice.speakers);
-    setConsent(true);
+    if (!mode) enableVoice(voice.speakers);
+    setMode(choice);
     cancel();
-    voice.listen(ask);
+    if (choice === 'device') voice.listenLocal(ask);
+    else voice.listen(ask);
   }
 
   function microphone() {
-    if (voice.listening) return cancel();
-    if (consent) return startMic();
+    if (voice.listening || voice.busy) return cancel();
+    if (mode && (mode === 'browser' || voice.localReady)) return startMic(mode);
     cancel();
     permission.current?.showModal();
   }
@@ -111,7 +112,7 @@ export function Conversation() {
         <div className={styles.dialogue}>
           <div className={styles.question}>{voice.listening ? voice.interim || 'Listening…' : question || 'Voice & text demo'}</div>
           <div role="status" aria-atomic="true" className={styles.reply}>
-            {voice.listening ? 'Go ahead, I’m listening.' : pending ? 'One moment…' : demo.answer}
+            {voice.busy || (voice.listening ? 'Go ahead, I’m listening.' : pending ? 'One moment…' : demo.answer)}
           </div>
         </div>
       </div>
@@ -124,16 +125,16 @@ export function Conversation() {
           if (!draft.trim()) return;
           ask(draft);
           setDraft('');
-          input.current?.blur();
+          if (window.matchMedia('(pointer: coarse)').matches) input.current?.blur();
         }}>
-          {voice.mic && <button className={styles.mic} type="button" onClick={microphone} aria-pressed={voice.listening}
-            title={voice.listening ? 'Cancel listening' : 'Talk to Sir'} aria-label={voice.listening ? 'Cancel listening' : 'Use microphone'}>
-            <SymbolIcon name={voice.listening ? 'stop' : 'mic'} />
+          {(voice.mic || voice.local) && <button className={styles.mic} type="button" onClick={microphone} aria-pressed={!!voice.busy || voice.listening}
+            title={voice.listening || voice.busy ? 'Cancel listening' : 'Talk to Sir'} aria-label={voice.listening || voice.busy ? 'Cancel listening' : 'Use microphone'}>
+            <SymbolIcon name={voice.listening || voice.busy ? 'stop' : 'mic'} />
           </button>}
           <input ref={input} aria-label="Message Sir" placeholder={voice.listening ? 'Listening…' : 'Ask about the demo…'}
             autoComplete="off" autoCapitalize="sentences" maxLength={320} value={draft} onFocus={() => setWriting(true)}
             onBlur={() => setWriting(false)} onChange={event => {
-              if (voice.listening || voice.speaking) voice.stop();
+              if (voice.listening || voice.speaking || voice.busy) voice.stop();
               setDraft(event.target.value);
             }} />
           <button type="submit" className={styles.send} disabled={!draft.trim()} aria-label="Send message"><SymbolIcon name="send" /></button>
@@ -141,15 +142,21 @@ export function Conversation() {
         <div className={styles.options}>
           {voice.speakers && <button type="button" aria-pressed={sound} onClick={() => {
             enableVoice(!sound);
+            if (voice.busy) return;
             if (sound && !voice.listening) voice.stop();
             else if (!pending && !voice.listening) voice.speak(demo.answer);
           }}><SymbolIcon name={sound ? 'audio' : 'mute'} />{sound ? 'Voice on' : 'Voice off'}</button>}
+          {mode && <button type="button" onClick={() => { cancel(); permission.current?.showModal(); }}>
+            {mode === 'browser' ? 'Browser mic' : 'On device'} ▾
+          </button>}
           {(voice.speaking || pending) && <button type="button" onClick={cancel}>Stop</button>}
           {active && <button type="button" onClick={() => ask('Hide widgets')}>Hide widgets</button>}
         </div>
         <p role="alert" className={styles.notice}>{voice.notice}</p>
+        {mode === 'browser' && voice.local && voice.notice &&
+          <button className={styles.fallback} type="button" onClick={() => permission.current?.showModal()}>Try on-device voice</button>}
         <p className={styles.privacy}>
-          {!voice.mic && 'Voice input unavailable in this browser. '}
+          {!voice.mic && !voice.local && 'Voice input unavailable in this browser. '}
           This guided demo uses fictional accounts. Nothing is sent to your services.
         </p>
       </div>
@@ -157,12 +164,16 @@ export function Conversation() {
 
     <dialog ref={permission} className={styles.modal} aria-labelledby="voice-title">
       <h2 id="voice-title">Ask by voice</h2>
-      <p>Speak one question in English. Your browser may send audio to its speech provider for transcription. Please leave out private details.</p>
-      <p>{voice.speakers ? 'Starting turns on spoken replies. You can mute Sir at any time. ' : ''}Tap the microphone again for your next question.</p>
-      <div>
-        <button type="button" onClick={() => permission.current?.close()}>Keep typing</button>
-        <button className={styles.confirm} type="button" onClick={startMic}>Start listening</button>
-      </div>
+      <p>Ask one question in English per tap. Leave out private details. {voice.speakers && !mode && 'Spoken replies start on. You can mute them any time.'}</p>
+      {voice.mic && <>
+        <p>Your browser may send audio to its speech provider for transcription.</p>
+        <button className={styles.confirm} type="button" onClick={() => startMic('browser')}>Start listening</button>
+      </>}
+      {voice.local && <>
+        <p>On-device mode keeps audio here. {!voice.localReady && 'It downloads about 65 MB, including a model from Hugging Face. Tap the mic after it loads.'}</p>
+        <button type="button" onClick={() => startMic('device')}>{voice.localReady ? 'Use on-device mic' : 'Load on-device voice'}</button>
+      </>}
+      <div><button type="button" onClick={() => permission.current?.close()}>Keep typing</button></div>
     </dialog>
     <dialog ref={history} className={styles.modal} aria-labelledby="history-title">
       <h2 id="history-title">Conversation</h2>

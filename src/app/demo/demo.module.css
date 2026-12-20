@@ -39,10 +39,11 @@
 }
 .composer .mic[aria-pressed=true] { border-color:#9cffe2; background:#04755d; }
 .composer .send { background:#234881; color:white; }
-.options { justify-content:center; gap:12px; margin-top:7px; }
+.options { justify-content:center; flex-wrap:wrap; gap:2px; margin-top:7px; }
 .options button { display:flex; align-items:center; gap:6px; }
 .options button[aria-pressed=true] { color:#7decc7; }
 .privacy,.notice { color:#94aaca; font-size:.8rem; max-width:48ch; margin:auto; }
+.fallback { padding:8px; text-decoration:underline; }
 .notice:not(:empty) { color:#ffd8a1; padding:7px; }
 .widgets { display:grid; gap:14px; padding-right:clamp(14px,2.6vw,36px); }
 .widgets:is([data-count="3"],[data-count="4"]) { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -77,7 +78,7 @@
 .modal h2 { font-size:24px; font-weight:550; }
 .modal p { margin:13px 0; color:#bccce3; }
 .modal article { padding-top:16px; border-top:1px solid #30456a; }
-.modal > div { display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
+.modal > div { margin-top:14px; display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
 .modal button { border:1px solid #43658d; border-radius:16px; padding:10px 16px; }
 @keyframes unfold { from { opacity:0; transform:translateX(15px) scale(.98); } }
 @media(prefers-reduced-motion:no-preference) {

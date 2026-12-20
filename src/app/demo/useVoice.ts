@@ -1,3 +1,4 @@
+import { captureAudio } from './localVoice';
 import { useEffect, useRef, useState } from 'react';
 
 interface Recognition {
@@ -18,7 +19,11 @@ function recognition() {
 }
 
 export function useVoice() {
-  const [capabilities, setCapabilities] = useState({ mic: false, speakers: false });
+  const [capabilities, setCapabilities] = useState({ mic: false, local: false, speakers: false });
+  const worker = useRef<Worker | null>(null);
+  const localTurn = useRef<AbortController | null>(null);
+  const [busy, setBusy] = useState('');
+  const [localReady, setLocalReady] = useState(false);
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [interim, setInterim] = useState('');
@@ -29,6 +34,9 @@ export function useVoice() {
 
   function stop(message = '') {
     window.clearTimeout(timeout.current);
+    localTurn.current?.abort();
+    localTurn.current = null;
+    setBusy('');
     const active = capture.current;
     capture.current = null;
     try { active?.abort(); } catch { /* The browser may already have stopped. */ }
@@ -46,7 +54,9 @@ export function useVoice() {
     const synth = window.speechSynthesis;
     const update = () => {
       synth?.getVoices();
-      setCapabilities({ mic: !!recognition() && window.isSecureContext, speakers: !!synth && !!window.SpeechSynthesisUtterance });
+      setCapabilities({ mic: !!recognition() && window.isSecureContext,
+        local: !!(window.isSecureContext && navigator.mediaDevices && window.MediaRecorder && window.Worker && window.AudioContext && window.OfflineAudioContext),
+        speakers: !!synth && !!window.SpeechSynthesisUtterance });
     };
     update();
     const hide = () => { if (document.hidden) stop(); };
@@ -58,8 +68,73 @@ export function useVoice() {
       document.removeEventListener('visibilitychange', hide);
       window.removeEventListener('pagehide', hide);
       stop();
+      worker.current?.terminate();
+      worker.current = null;
     };
   }, []);
+
+  function loadLocal() {
+    stop();
+    worker.current?.terminate();
+    worker.current = null;
+    setLocalReady(false);
+    const failed = 'On-device speech could not load. Try browser voice or type your question.';
+    try {
+      const session = new AbortController();
+      const engine = new Worker('/demo-speech.mjs', { type: 'module' });
+      localTurn.current = session;
+      worker.current = engine;
+      session.signal.addEventListener('abort', () => {
+        engine.terminate();
+        worker.current = null;
+      });
+      setBusy('Loading on-device speech…');
+      timeout.current = window.setTimeout(() => stop(failed), 120000);
+      engine.onerror = () => {
+        if (worker.current !== engine) return;
+        engine.terminate();
+        worker.current = null;
+        setLocalReady(false);
+        stop(failed);
+      };
+      engine.onmessage = ({ data }) => {
+        if (session.signal.aborted) return;
+        if (!data.ready) return stop(failed);
+        window.clearTimeout(timeout.current);
+        localTurn.current = null;
+        setBusy('');
+        setLocalReady(true);
+        setNotice('On-device voice is ready. Tap the microphone to ask a question.');
+      };
+    } catch { stop(failed); }
+  }
+
+  function listenLocal(send: (words: string) => void) {
+    stop();
+    const engine = worker.current;
+    if (!engine || !localReady) return loadLocal();
+    const failed = 'I didn’t catch that. Tap to try again or type below.';
+    const session = new AbortController();
+    const id = performance.now();
+    localTurn.current = session;
+    setBusy('Waiting for microphone…');
+    timeout.current = window.setTimeout(() => stop(failed), 45000);
+    captureAudio(session.signal, () => {
+      setBusy('');
+      setListening(true);
+    }, samples => {
+      setListening(false);
+      setBusy('Transcribing on this device…');
+      engine.onmessage = ({ data }) => {
+        if (session.signal.aborted || data.id !== id) return;
+        const words = data.text?.trim().slice(0, 320);
+        if (!words || data.error) return stop(failed);
+        stop();
+        send(words);
+      };
+      engine.postMessage({ id, samples }, [samples.buffer]);
+    }, stop);
+  }
 
   function listen(send: (words: string) => void) {
     stop();
@@ -122,5 +197,5 @@ export function useVoice() {
     } catch { stop(failed); }
   }
 
-  return { ...capabilities, listening, speaking, interim, notice, stop, speak, listen };
+  return { ...capabilities, busy, localReady, loadLocal, listenLocal, listening, speaking, interim, notice, stop, speak, listen };
 }

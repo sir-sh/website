@@ -10,6 +10,7 @@ const eslintConfig = defineConfig([
     // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",
+    "public/speech-3.8.1/**",
     "build/**",
     "next-env.d.ts",
   ]),

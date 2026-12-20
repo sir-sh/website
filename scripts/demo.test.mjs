@@ -62,3 +62,12 @@ test('suggested turns stay bounded, with no arbitrary widget content', () => {
   }
   assert.doesNotMatch(respond(start,'<img onload="anything">').answer, /onload/);
 });
+
+test('natural phrasing keeps explicit topics and reset semantics', () => {
+  const daily = respond(start, 'Show me my daily briefing');
+  assert.equal(daily.scheduled, false);
+  assert.deepEqual(daily.widgets, ['calendar', 'inbox', 'workflows']);
+  assert.match(respond(daily, 'Show calendar details').answer, /meeting/);
+  assert.match(respond(daily, 'What meetings do I have tomorrow?').answer, /calendar/);
+  assert.equal(respond(daily, 'Hey Sir, start over.'), start);
+});

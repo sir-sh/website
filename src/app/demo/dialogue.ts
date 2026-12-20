@@ -72,19 +72,19 @@ const patterns: [Widget, RegExp][] = [
   ['routine', /\b(routines?|briefing)\b/],
 ];
 
-export function isReset(message: string) {
-  return /^(sir[, ]+)?(reset|start over|restart)( demo)?[.?!]*$/i.test(message.trim());
+function normalize(message: string) {
+  return message.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(?:hey )?sir /, '');
 }
 
 export function respond(previous: Demo, message: string): Demo {
-  const q = message.toLowerCase().replace(/^(?:hey\s+)?sir\b[, ]*/, '').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const q = normalize(message);
   const state = { ...previous };
   const reply = (answer: string, suggestions = start.suggestions): Demo => ({ ...state, answer, suggestions });
   const show = (ids: Widget[], keep = false) => {
     state.widgets = Array.from(new Set([...ids, ...(keep ? state.widgets : [])])).slice(0, 4);
     state.topic = ids[0];
   };
-  if (isReset(q)) return start;
+  if (/^(reset|start over|restart)( demo)?$/.test(q)) return start;
   if (/\b(hide (all |my |the )?widgets|clear (the )?(screen|dashboard|widgets)|focus mode|just sir)\b/.test(q)) {
     show([]);
     return reply('I’ve put the widgets away. What’s next?');
@@ -94,8 +94,6 @@ export function respond(previous: Demo, message: string): Demo {
 
   const add = /\b(add|alongside|also|next to|as well|beside|keep|include|too)\b/.test(q);
   const yes = /^(yes|sure|please|go ahead|do it|ok|okay)( please| do it)?$/.test(q);
-  if (/\b(yesterday|last month|last year|this year|tomorrow)\b/.test(q))
-    return reply('I only have sample figures for today, this week, last week and this month. Which would you like?', ['Show earnings today', 'Compare both weeks', 'Show monthly earnings']);
   if (/\b(who are you|what (can you|do you|is sir)|how (can you|does (sir|this))|features|help|show me around)\b/.test(q)) {
     return reply('I’m Sir, your digital butler. Try a morning briefing, ask me to compare Stripe sales, or have my agents draft release notes.', ['Give me a briefing', 'Compare Stripe sales', 'Draft release notes']);
   }
@@ -106,7 +104,7 @@ export function respond(previous: Demo, message: string): Demo {
     state.topic = state.widgets[0];
     return reply('Here’s your updated view.');
   }
-  if ((/\b(briefing|routine|daily report)\b/.test(q) && /\b(schedule|set|every|daily|automate|cancel|stop)\b/.test(q)) || (yes && state.topic === 'routine')) {
+  if ((/\b(briefing|routine|daily report)\b/.test(q) && /\b(schedule|set|every|automate|cancel|stop)\b/.test(q)) || (yes && state.topic === 'routine')) {
     state.scheduled = !/\b(cancel|stop)\b/.test(q);
     show(['routine'], true);
     if (!state.scheduled) return reply('I’ve switched off the demo briefing.', ['Schedule a briefing', 'Show my calendar']);
@@ -122,7 +120,7 @@ export function respond(previous: Demo, message: string): Demo {
     show(['workflows'], true);
     return reply('I restored the missing test runner in the demo and reran the release check. All three passed.', ['Show GitHub', 'Draft release notes']);
   }
-  if (/\b(why|what went wrong|what happened|details)\b/.test(q) && (matches.includes('workflows') || state.widgets.includes('workflows'))) {
+  if (/\b(why|what went wrong|what happened|details)\b/.test(q) && (matches.includes('workflows') || (!matches.length && state.widgets.includes('workflows')))) {
     show(['workflows'], true);
     return reply('The release check couldn’t find the test runner.' + (state.fixed ? ' The retry passed.' : ' I can restore it and retry the check.'), [state.fixed ? 'Show GitHub' : 'Retry it', 'Show my agents']);
   }
@@ -131,13 +129,18 @@ export function respond(previous: Demo, message: string): Demo {
     show(['release','agents'], add);
     return reply(...describe('release', state));
   }
+  const topic = matches[0] ?? state.topic;
+  if (/\b(yesterday|last month|last year|this year|tomorrow)\b/.test(q)) {
+    if (topic === 'earnings') return reply('I only have figures for today, this week, last week and this month.', ['Show earnings today', 'Compare both weeks', 'Show monthly earnings']);
+    if (topic === 'calendar') return reply('I only have today’s sample calendar. Would you like to see it?', ['Show my calendar', 'Give me a briefing']);
+  }
   const compare = /\b(compar\w*|versus|vs|difference|both weeks|how much more)\b/.test(q);
   const period: Period = /\b(today|daily|day)\b/.test(q) ? 'today' : /\bmonth(ly)?\b/.test(q) ? 'month' :
     /\b(last|previous) week\b/.test(q) && !compare && !q.includes('this week') ? 'previous' : 'week';
   if (!matches.length && (compare || /\b(week|weekly|last week|month|monthly|how much)\b/.test(q) ||
       (state.widgets.includes('earnings') && period === 'today'))) matches.push('earnings');
   if (!matches.length && !state.topic && /\b(today|whats next)\b/.test(q)) matches.push('calendar');
-  if (/\b(compare|vs|versus)\b/.test(q) && /\b(month|monthly|day|today|daily)\b/.test(q)) {
+  if (matches.includes('earnings') && /\b(compare|vs|versus)\b/.test(q) && /\b(month|monthly|day|today|daily)\b/.test(q)) {
     return reply('I can compare this week with last week, or show one period at a time.', ['Compare both weeks', 'Show earnings today', 'Show monthly earnings']);
   }
   if (matches.includes('earnings')) {
