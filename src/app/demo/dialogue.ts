@@ -60,7 +60,7 @@ function describe(topic: Widget, state: Demo): [string, string[]] {
 }
 
 const patterns: [Widget, RegExp][] = [
-  ['earnings', /\b(stripe|earnings?|earns?|earned|sales|money|revenue|income|finance|profit|payouts?|payments?|made|did i make|did we make|financial)\b/],
+  ['earnings', /\b(stripe|dollars?|earnings?|earns?|earned|sales|money|revenue|income|finance|profit|payouts?|payments?|made|did i make|did we make|financial)\b/],
   ['calendar', /\b(calendar|agenda|meetings?|appointments?|events?|schedule|plans?|free time)\b/],
   ['inbox', /\b(emails?|e mails?|mail|inbox|messages?|unread)\b/],
   ['github', /\b(git ?hub|git|prs?|pull requests?|repositories|repos?|commits?|code changes?)\b/],

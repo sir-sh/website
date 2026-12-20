@@ -126,3 +126,11 @@ test('date follow-ups use the active calendar even with an earnings chart', () =
   assert.deepEqual(next.widgets, both.widgets);
   assert.match(next.answer, /design review/);
 });
+
+test('a dollar total explicitly selects earnings on a combined dashboard', () => {
+  const both = respond(respond(start, 'Show earnings'), 'Add my calendar');
+  const next = respond(both, 'What’s the dollar total for today?');
+  assert.match(next.answer, /\$842/);
+  assert.equal(next.period, 'today');
+  assert.deepEqual(next.widgets, ['earnings', 'calendar']);
+});
