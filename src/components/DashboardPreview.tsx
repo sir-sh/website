@@ -1,112 +1,162 @@
 'use client';
 
-import { useState, useSyncExternalStore, type KeyboardEvent } from 'react';
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
 import styles from '@/app/home.module.css';
 
-const tabs = ['Approvals', 'Ask Sir'] as const;
-const sections = [['▱', 'Workflows'], ['◇', 'Approvals'], ['▷', 'Runs'], ['≡', 'Configurations'], ['⌁', 'Connections']];
+const scenarios = [
+  {
+    name: 'Morning briefing',
+    request: 'Sir, what needs my attention today?',
+    workflow: 'git-status',
+    assignment: 'Two agents check the website and CLI in separate workspaces.',
+    result: 'The website is clean. The CLI has three changes waiting for review.',
+    usage: '2 scripted checks · 1 AI summary',
+  },
+  {
+    name: 'Release notes',
+    request: 'Sir, draft the notes for our next release.',
+    workflow: 'release-notes',
+    assignment: 'A release agent collects the commits since the last tag. A writer prepares a draft.',
+    result: 'The draft covers two fixes and a faster startup. It’s ready for your review. Nothing has been published.',
+    usage: '1 scripted report · 1 AI draft',
+  },
+  {
+    name: 'Failed checks',
+    request: 'Sir, why did my project check fail?',
+    workflow: 'pre-release-checks',
+    assignment: 'The runner groups duplicate failures and marks the missing dependency for follow-up.',
+    result: 'The test runner is missing. I’ve grouped the last three failures in Needs Attention.',
+    usage: 'Rule-based diagnosis · 0 AI calls',
+  },
+  {
+    name: 'Disk space',
+    request: 'Sir, check my laptop from my phone.',
+    workflow: 'disk-free',
+    assignment: 'The gateway routes the request to your paired laptop. You approve the local check.',
+    result: 'There are 26 GB free on your laptop. No files were removed.',
+    usage: '1 local check · 0 AI calls',
+  },
+  {
+    name: 'Research',
+    request: 'Sir, what changed between these two reports?',
+    workflow: 'file-compare',
+    assignment: 'The workflow flags a difference. A research agent compares the two approved reports.',
+    result: 'The launch moved from June to July. The budget stayed the same.',
+    usage: '1 comparison · 1 AI review',
+  },
+];
 
-function PreviewIcon({ chat = false, className }: { chat?: boolean; className: string }) {
-  return (
-    <svg aria-hidden="true" className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      {chat
-        ? <path d="M5 4h14a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-8l-5 4v-4H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Zm2 6h.01m5 0h.01m5 0h.01" />
-        : <path d="M12 2 3 5v6c0 5 4 9 9 11 5-2 9-6 9-11V5l-9-3Zm-4 10 3 3 5-6" />}
-    </svg>
-  );
-}
-
-function ChatCard() {
-  return (
-    <div className={styles.card}>
-      <h3><PreviewIcon chat className={styles.inlineIcon} /> Ask Sir</h3>
-      <p className={styles.chatRequest}>Run release checks.</p>
-      <p className={styles.chatReply}>Ready for your approval.</p>
-      <div className={styles.composer}>Ask Sir… <span role="img" aria-label="Voice input"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="2" width="6" height="13" rx="3" /><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-3 0h6" /></svg></span></div>
-    </div>
-  );
-}
-
-const mobileQuery = '(max-width: 760px)';
-
-function subscribeToViewport(onChange: () => void) {
-  const viewport = window.matchMedia(mobileQuery);
-  viewport.addEventListener('change', onChange);
-  return () => viewport.removeEventListener('change', onChange);
-}
+const phases = ['Request', 'Workflow', 'Delegation', 'Result'];
 
 export function DashboardPreview() {
-  const mobile = useSyncExternalStore(
-    subscribeToViewport,
-    () => window.matchMedia(mobileQuery).matches,
-    () => false,
-  );
-  const [active, setActive] = useState<(typeof tabs)[number]>('Approvals');
+  const [selected, setSelected] = useState(0);
+  const [phase, setPhase] = useState(0);
+  const scenario = scenarios[selected];
+  const last = phase === phases.length - 1;
+  const [voice, setVoice] = useState<SpeechSynthesisVoice>();
+  const [speaking, setSpeaking] = useState(false);
+  const [speechError, setSpeechError] = useState(false);
+  const current = useRef<SpeechSynthesisUtterance | null>(null);
 
-  function moveTab(event: KeyboardEvent<HTMLButtonElement>) {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-    event.preventDefault();
-    const next = event.key === 'Home' ? tabs[0] : event.key === 'End' ? tabs[1]
-      : active === tabs[0] ? tabs[1] : tabs[0];
-    setActive(next);
-    event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[id="sir-tab-${tabs.indexOf(next)}"]`)?.focus();
+  useEffect(() => {
+    if (!window.speechSynthesis) return;
+    const synth = window.speechSynthesis;
+    const update = () => setVoice(synth.getVoices().find(v => v.localService && v.lang.startsWith('en')));
+    update();
+    synth.addEventListener('voiceschanged', update);
+    return () => {
+      synth.removeEventListener('voiceschanged', update);
+      if (current.current) {
+        current.current = null;
+        synth.cancel();
+      }
+    };
+  }, []);
+
+  function stop() {
+    if (current.current) {
+      current.current = null;
+      window.speechSynthesis.cancel();
+    }
+    setSpeaking(false);
+    setSpeechError(false);
+  }
+
+  const lines = [
+    scenario.request,
+    `Sir finds “${scenario.workflow}” in the workflow registry and checks the local permissions.`,
+    scenario.assignment,
+    scenario.result,
+  ];
+
+  function listen() {
+    if (!voice || current.current) return stop();
+    const speech = new SpeechSynthesisUtterance(lines[phase]);
+    speech.voice = voice;
+    speech.lang = voice.lang;
+    speech.onend = speech.onerror = (event: SpeechSynthesisEvent) => {
+      if (current.current !== speech) return;
+      current.current = null;
+      setSpeaking(false);
+      setSpeechError(event.type === 'error');
+    };
+    setSpeechError(false);
+    setSpeaking(true);
+    current.current = speech;
+    window.speechSynthesis.speak(speech);
+  }
+
+  function show(index: number, step: number) {
+    stop();
+    setSelected(index);
+    setPhase(step);
   }
 
   return (
-    <section className={styles.dashboard} aria-labelledby="sir-preview-title">
-      <header className={styles.dashboardHeader}>
-        <h2 id="sir-preview-title"><span aria-hidden="true">⋈</span> Sir AgenticOS</h2>
-        <span className={styles.badge}>Planned</span>
-      </header>
-      <div className={styles.tabs} role="tablist" aria-label="Dashboard preview">
-        {tabs.map((tab, index) => (
-          <button key={tab} type="button" role="tab" id={`sir-tab-${index}`}
-            aria-controls={`sir-panel-${index}`} aria-selected={active === tab}
-            tabIndex={active === tab ? 0 : -1} onClick={() => setActive(tab)} onKeyDown={moveTab}>
-            <PreviewIcon chat={index === 1} className={styles.tabIcon} /> {tab}
-          </button>
-        ))}
+    <section className={styles.demo} id="demo" aria-labelledby="demo-title">
+      <div>
+        <div className={styles.label}>Interactive preview</div>
+        <h2 id="demo-title">Ask Sir.</h2>
+        <div className={styles.scenarios} role="group" aria-label="Sample requests">
+          {scenarios.map(({ name }, index) =>
+            <button type="button" key={name} onClick={() => show(index, 0)} aria-pressed={selected === index}>
+              {name}
+            </button>
+          )}
+        </div>
       </div>
-      <div className={styles.dashboardBody}>
-        <ul className={styles.sidebar} aria-label="Planned dashboard sections">
-          {sections.map(([icon, label]) => <li key={label}><span aria-hidden="true">{icon}</span> {label}</li>)}
-        </ul>
-        <div className={styles.panels}>
-          <div className={styles.panel} id="sir-panel-0" role={mobile ? "tabpanel" : undefined} aria-labelledby={mobile ? "sir-tab-0" : undefined} tabIndex={mobile ? 0 : undefined} data-active={active === 'Approvals'}>
-            <div className={styles.card}>
-              <h3><PreviewIcon className={styles.approvalIcon} /> Workflow Awaiting Approval</h3>
-              <div className={styles.approvalBody}>
-                <div><code>release-checks</code><p>Run release checks for the current project.</p></div>
-                <div className={styles.actions}>
-                  <button type="button" className={styles.gold} disabled>✓ Approve</button>
-                  <button type="button" disabled>× Decline</button>
-                </div>
-              </div>
-            </div>
-            <div className={styles.mobileConversation}><ChatCard /></div>
-            <div className={`${styles.card} ${styles.desktopCard}`}>
-              <h3>Pending Workflow <small className={styles.badge}>Pending</small></h3>
-              <code>sync-docs</code>
-              <p>Sync documentation with the latest changes.</p>
-            </div>
-            <div className={`${styles.card} ${styles.desktopCard}`}>
-              <h3>Completed Run <small className={styles.completed}>✓ Completed</small></h3>
-              <code>build-project</code>
-              <pre>{'10:24:11  Preparing build…\n10:24:14  Compiling sources… ✓\n10:24:20  Running tests… ✓\n10:24:28  Tests passed (42/42) ✓\n10:24:33  Packaging artifacts…\n10:24:37  Build complete ✓'}</pre>
-            </div>
-          </div>
-          <div className={styles.panel} id="sir-panel-1" role={mobile ? "tabpanel" : undefined} aria-labelledby={mobile ? "sir-tab-1" : undefined} tabIndex={mobile ? 0 : undefined} data-active={active === 'Ask Sir'}>
-            <ChatCard />
-            <div className={styles.card}>
-              <h3>Run History</h3>
-              <ul className={styles.history}>
-                <li><span>✓ build-project</span><span>3 min ago</span></li>
-                <li><span>✓ backup-notes</span><span>28 min ago</span></li>
-                <li><span>○ release-checks</span><span>Pending</span></li>
-              </ul>
-            </div>
+      <div className={styles.player}>
+        <div className={styles.label}>Sample data · No microphone or AI used</div>
+        <ol aria-label="Demo stages">
+          {phases.map((title, index) =>
+            <li key={title}>
+              <button type="button" onClick={() => show(selected, index)}
+                aria-current={index === phase ? 'step' : undefined}>
+                {title}
+              </button>
+            </li>
+          )}
+        </ol>
+        <div className={styles.script} aria-live="polite" aria-atomic="true">
+          <div key={selected + '-' + phase}>
+            <p>{phase === 0 || last ? `“${lines[phase]}”` : lines[phase]}</p>
+            {last && <small>{scenario.usage} during the example task</small>}
+            {phase === 1 && <Link href={`/workflows#${scenario.workflow}`}>Inspect this workflow →</Link>}
           </div>
         </div>
+        <div className={styles.links}>
+          <button type="button" className={styles.gold} onClick={() => show(selected, last ? 0 : phase + 1)}>
+            {last ? 'Start over ↺' : `Next · ${phases[phase + 1]} →`}
+          </button>
+          {voice && <button type="button" className={styles.listen} onClick={listen} aria-pressed={speaking}>
+            <span aria-hidden="true">{[8,14,22,12,17,8].map((h,i) =>
+              <i key={i} style={{height: h, animationDelay: `${i * -85}ms`}} />
+            )}</span>
+            {speaking ? 'Stop audio' : 'Read aloud'}
+          </button>}
+        </div>
+        {speechError && <p role="status">Audio unavailable. The transcript is above.</p>}
       </div>
     </section>
   );
