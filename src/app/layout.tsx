@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import Link from "next/link";
+import { SceneMotion } from "@/components/SceneMotion";
 import { SiteNavigation } from "@/components/SiteNavigation";
 import styles from "./home.module.css";
 
@@ -17,18 +18,19 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={styles.paper}>
+      <body className={styles.shell}>
         <div className={styles.frame}>
           <header className={styles.header}>
-            <div>
-              <Link href="/" className={styles.wordmark}>sir.sh</Link>
+            <div className="brand-group">
+              <Link href="/" className={styles.wordmark}>Sir</Link>
+              <SceneMotion />
             </div>
             <SiteNavigation />
-            <Link href="/docs/QUICKSTART" className={styles.ink}>Install Sir <span aria-hidden="true">↗</span></Link>
+            <Link href="/docs/QUICKSTART" className={styles.primary}>Install Sir <span aria-hidden="true">↗</span></Link>
           </header>
           <main className={styles.main}>{children}</main>
           <footer className={styles.footer}>
-            <Link href="/" className={styles.wordmark}>sir.sh</Link>
+            <Link href="/" className={styles.wordmark}>Sir</Link>
             <SiteNavigation footer />
           </footer>
         </div>

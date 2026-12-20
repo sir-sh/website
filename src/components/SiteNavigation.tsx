@@ -5,9 +5,10 @@ import { usePathname } from 'next/navigation';
 import styles from '@/app/home.module.css';
 
 const links = [
+  { href: '/', label: 'Home' },
   { href: '/product', label: 'Product' },
-  { href: '/workflows', label: 'Workflows' },
-  { href: '/remote', label: 'Remote' },
+  { href: '/workflows', label: 'Registry' },
+  { href: '/remote', label: 'Gateway' },
   { href: '/docs', label: 'Docs' },
   { href: '/specs', label: 'Specs' },
   { href: '/blog', label: 'Blog' },
