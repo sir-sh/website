@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ThinkingOrb, type OrbState } from 'thinking-orbs';
+import { VoiceBeam } from 'voice-glow';
 import { BorderBeam } from 'border-beam';
 import { useMotion } from '@/components/SceneMotion';
 import { SirPortrait } from '@/components/SirPortrait';
@@ -33,6 +34,7 @@ export function Conversation() {
   const [fileError, setFileError] = useState('');
   const generation = useRef(0);
   const [draft, setDraft] = useState('');
+  const [spoken, setSpoken] = useState(false);
   const [pending, setPending] = useState('');
   const [work, setWork] = useState<Work[]>([]);
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -51,8 +53,10 @@ export function Conversation() {
   const input = useRef<HTMLInputElement>(null);
   const voice = useVoice();
   const motion = useMotion();
+  const processing = voice.transcribing || (spoken && !!pending);
+  const glow = processing ? 'processing' : voice.listening ? 'listening' : undefined;
   const question = pending || turns.at(-1)?.question;
-  const phase = voice.listening ? 'listening' : pending || voice.busy ? 'thinking' : voice.speaking ? 'speaking' :
+  const phase = processing || pending || voice.busy ? 'thinking' : voice.listening ? 'listening' : voice.speaking ? 'speaking' :
     writing && draft.trim() ? 'listening' : question ? 'result' : 'idle';
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -93,10 +97,11 @@ export function Conversation() {
     generation.current++;
     window.clearTimeout(timer.current);
     setPending('');
+    setSpoken(false);
     voice.stop();
   }
 
-  function ask(value: string) {
+  function ask(value: string, fromVoice = false) {
     const words = value.trim().slice(0, 320);
     if (!words) return;
     const jobs: Work[] = [];
@@ -109,6 +114,7 @@ export function Conversation() {
     });
     if (next === start) return reset();
     cancel();
+    setSpoken(fromVoice);
     setPending(words);
     setWork(jobs);
     // The sticky composer can be several widgets below the companion on mobile.
@@ -152,7 +158,7 @@ export function Conversation() {
     setMode(choice);
     cancel();
     function transcript(words: string) {
-      if (!hasAttachments.current) return ask(words);
+      if (!hasAttachments.current) return ask(words, true);
       setDraft(current => (current ? current + ' ' + words : words).slice(0, 320));
       input.current?.focus();
     }
@@ -185,9 +191,9 @@ export function Conversation() {
       <div className={styles.companion}>
         <div className={styles.actor}><SirPortrait priority phase={phase} /></div>
         <div className={styles.dialogue}>
-          <div className={styles.question}>{voice.listening ? voice.interim || 'Listening…' : question || 'Voice & text demo'}</div>
+          <div className={styles.question}>{voice.listening ? voice.interim || (voice.transcribing ? 'Voice input' : 'Listening…') : question || 'Voice & text demo'}</div>
           <div role="status" aria-atomic="true" className={styles.reply}>
-            {voice.busy || (voice.listening ? 'Go ahead, I’m listening.' : pending && work.length ? (
+            {voice.busy || (voice.transcribing ? 'Transcribing…' : voice.listening ? 'Go ahead, I’m listening.' : pending && work.length ? (
               <span className={styles.activity}>
                 <span className={styles.activityLabel}>Working on it</span>
                 {work.map(([name, state]) => (
@@ -206,7 +212,7 @@ export function Conversation() {
         <div role="group" aria-label="Try asking" className={styles.suggestions}>
           {demo.suggestions.map(text => <button key={text} type="button" onClick={() => ask(text)}>{text}</button>)}
         </div>
-        <form className={styles.composer} onDragOver={event => {
+        <form className={styles.composer} data-voice-glow={glow} onDragOver={event => {
           if (event.dataTransfer.types.includes('Files')) event.preventDefault();
         }} onDrop={event => {
           if (!event.dataTransfer.files.length) return;
@@ -225,7 +231,7 @@ export function Conversation() {
             title={voice.listening || voice.busy ? 'Cancel listening' : 'Talk to Sir'} aria-label={voice.listening || voice.busy ? 'Cancel listening' : 'Use microphone'}>
             <SymbolIcon name={voice.listening || voice.busy ? 'stop' : 'mic'} />
           </button>}
-          <input ref={input} aria-label="Message Sir" placeholder={voice.listening ? 'Listening…' : files.length ? 'Inspect files locally…' : 'Ask about the demo…'}
+          <input ref={input} aria-label="Message Sir" placeholder={voice.transcribing ? 'Transcribing…' : voice.listening ? 'Listening…' : files.length ? 'Inspect files locally…' : 'Ask about the demo…'}
             autoComplete="off" autoCapitalize="sentences" maxLength={320} value={draft} onFocus={() => setWriting(true)}
             onBlur={() => setWriting(false)} onChange={event => {
               if (voice.listening || voice.speaking || voice.busy) voice.stop();
@@ -233,10 +239,19 @@ export function Conversation() {
             }} />
           <button type="submit" className={styles.send} disabled={!draft.trim() && !files.length} aria-label="Send message"><SymbolIcon name="send" /></button>
           {/* Keep the form and its focus intact when visitors pause motion. */}
-          {motion === 'active' && (
+          {motion === 'active' && glow && (
+            <VoiceBeam className={styles.voiceGlow} aria-hidden="true" theme="dark"
+              level={voice.level} bend={16} borderRadius={40}
+              motion={processing ? () => ({
+                gather: 1, offset: Math.sin(performance.now() / 400) * 0.72, heldLevel: 0.55, stretch: 0.32,
+              }) : undefined}>
+              <span />
+            </VoiceBeam>
+          )}
+          {motion === 'active' && !glow && (
             <BorderBeam className={styles.beam} aria-hidden="true" size="md" colorVariant="colorful"
               css={'[data-beam="{id}"] { --beam-angle-{id}: 0deg; }'}
-              duration={3.6} borderRadius={40} strength={writing || voice.listening || pending ? 0.9 : 0.65}>
+              duration={3.6} borderRadius={40} strength={writing || pending ? 0.9 : 0.65}>
               <span />
             </BorderBeam>
           )}

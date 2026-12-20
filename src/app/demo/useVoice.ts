@@ -1,5 +1,5 @@
 import { captureAudio } from './localVoice';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface Recognition {
   lang: string;
@@ -7,6 +7,8 @@ interface Recognition {
   continuous: boolean;
   onresult: (event: { results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void;
   onerror: (event: { error: string }) => void;
+  onspeechstart: () => void;
+  onspeechend: () => void;
   onend: () => void;
   start(): void;
   abort(): void;
@@ -24,6 +26,9 @@ export function useVoice() {
   const localTurn = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState('');
   const [localReady, setLocalReady] = useState(false);
+  const meter = useRef(0);
+  const level = useCallback(() => meter.current, []);
+  const [transcribing, setTranscribing] = useState(false);
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [interim, setInterim] = useState('');
@@ -45,6 +50,8 @@ export function useVoice() {
       window.speechSynthesis.cancel();
     }
     setListening(false);
+    meter.current = 0;
+    setTranscribing(false);
     setSpeaking(false);
     setInterim('');
     setNotice(message);
@@ -125,6 +132,8 @@ export function useVoice() {
       setListening(true);
     }, samples => {
       setListening(false);
+      meter.current = 0;
+      setTranscribing(true);
       setBusy('Transcribing on this device…');
       engine.onmessage = ({ data }) => {
         if (session.signal.aborted || data.id !== id) return;
@@ -134,7 +143,9 @@ export function useVoice() {
         send(words);
       };
       engine.postMessage({ id, samples }, [samples.buffer]);
-    }, stop);
+    }, stop, value => {
+      if (!session.signal.aborted) meter.current = value;
+    });
   }
 
   function listen(send: (words: string) => void) {
@@ -149,6 +160,17 @@ export function useVoice() {
       session.continuous = false;
       capture.current = session;
       setListening(true);
+      // SpeechRecognition exposes utterance boundaries, not audio samples.
+      session.onspeechstart = () => {
+        if (capture.current !== session) return;
+        meter.current = 0.65;
+        setTranscribing(false);
+      };
+      session.onspeechend = () => {
+        if (capture.current !== session) return;
+        meter.current = 0;
+        setTranscribing(true);
+      };
       session.onresult = ({ results }) => {
         if (capture.current !== session) return;
         const words = Array.from(results, r => r[0].transcript).join(' ').trim().slice(0, 320);
@@ -198,5 +220,5 @@ export function useVoice() {
     } catch { stop(failed); }
   }
 
-  return { ...capabilities, busy, localReady, loadLocal, listenLocal, listening, speaking, interim, notice, stop, speak, listen };
+  return { ...capabilities, level, transcribing, busy, localReady, loadLocal, listenLocal, listening, speaking, interim, notice, stop, speak, listen };
 }
