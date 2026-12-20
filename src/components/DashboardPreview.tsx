@@ -146,7 +146,7 @@ export function DashboardPreview() {
           </div>
         </div>
         <div className={styles.links}>
-          <button type="button" className={styles.gold} onClick={() => show(selected, last ? 0 : phase + 1)}>
+          <button type="button" className={styles.secondary} onClick={() => show(selected, last ? 0 : phase + 1)}>
             {last ? 'Start over ↺' : `Next · ${phases[phase + 1]} →`}
           </button>
           {voice && <button type="button" className={styles.listen} onClick={listen} aria-pressed={speaking}>

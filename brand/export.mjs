@@ -15,7 +15,9 @@ const campaigns = {
 };
 
 async function render(placement, width, height, concept = 'local', destination) {
-  const { background, ink, lines, action } = campaigns[concept];
+  const { background, ink, lines, action } = placement === 'open-graph'
+    ? { background: '#020716', ink: '#f3f6ff', lines: ['Meet Sir.', 'Your digital butler.'] }
+    : campaigns[concept];
   const base = sharp({ create: { width, height, channels: 3, background } });
   const layers = [];
   const file = destination ?? `brand/exports/${placement}/${concept}-${width}x${height}.jpg`;
@@ -42,7 +44,15 @@ async function render(placement, width, height, concept = 'local', destination) 
   const icon = () => sharp('src/app/icon.svg', { density: 600 });
   const ratio = width / height;
 
-  if (placement === 'wallpaper' || placement === 'discord') {
+  if (placement === 'open-graph') {
+    await place(icon(), .055, .15, .076, .14);
+    await text('sir.sh', .14, .15, .17, .08);
+    await text(lines[0], .065, .43, .46, .15, ink, 'Arial Bold');
+    await text(lines[1], .065, .615, .47, .12, '#94c9ff', 'Arial Bold');
+    await text('Workflows  ·  Agents  ·  Widgets', .065, .84, .39, .055, '#b8ccea', 'Arial');
+    await place(sharp('public/artwork/signal.svg'), .762, .59, .475, .4, true);
+    await place(sharp('public/artwork/butler.webp'), .762, .625, .475, .75, true);
+  } else if (placement === 'wallpaper' || placement === 'discord') {
     await place(portrait(), ratio >= 1 ? .68 : .5, ratio >= 1 ? .52 : .49, .78, ratio >= 1 ? .7 : .46, true);
     await text('sir.sh', ratio >= 1 ? .27 : .5, ratio >= 1 ? .52 : .78, .24, .1, ink, 'Georgia Bold', true);
   } else if (placement === 'youtube') {

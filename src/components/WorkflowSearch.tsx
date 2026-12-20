@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { SymbolIcon } from './Symbol';
 import type registry from '@/content/workflows.json';
 
 type Workflows = typeof registry.workflows;
@@ -9,6 +10,30 @@ export type Piece = {
   kind: string; id: string; title: string; description: string; version: number;
   path: string; sourceUrl: string; downloadUrl: string; manifest: string;
 };
+
+function InstallCommand({ name }: { name: string }) {
+  const [status, setStatus] = useState('');
+  const command = 'sir piece install ' + name;
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(command);
+      setStatus('Copied');
+    } catch {
+      setStatus('Select the command to copy it manually.');
+    }
+  }
+  return (
+    <div>
+      <div className="registry-command">
+        <code className="select-all">{command}</code>
+        <button type="button" onClick={copy} aria-label={'Copy install command for ' + name}>
+          <SymbolIcon name={status === 'Copied' ? 'check' : 'copy'} />
+        </button>
+      </div>
+      <span className="text-sm content-muted" role="status">{status}</span>
+    </div>
+  );
+}
 
 export function WorkflowSearch({ workflows, pieces }: { workflows: Workflows; pieces: Piece[] }) {
   const [kind, setKind] = useState('all');
@@ -26,40 +51,47 @@ export function WorkflowSearch({ workflows, pieces }: { workflows: Workflows; pi
 
   return (
     <>
-      <label className="font-semibold" htmlFor="find-workflow">Search the registry</label>
-      <div className="mt-2 flex gap-3">
-        <input id="find-workflow" type="search" className="content-input min-w-0 flex-1 border rounded p-3"
-          value={query} onChange={event => setQuery(event.target.value)} placeholder="Try Codex, widget or release notes" />
-        <button type="button" className="content-link disabled:opacity-60 cursor-pointer"
-          disabled={!query} onClick={() => setQuery('')}>Clear</button>
+      <label className="sr-only" htmlFor="find-workflow">Search the registry</label>
+      <div className="registry-query">
+        <SymbolIcon name="search" />
+        <input id="find-workflow" type="search" value={query} onChange={event => setQuery(event.target.value)}
+          placeholder="Search the registry" />
+        {query && <button type="button" className="content-link cursor-pointer" onClick={() => setQuery('')}>Clear</button>}
       </div>
-      <div role="group" aria-label="Filter by type" className="mt-4 flex flex-wrap gap-2">
-        {['all', 'workflow', 'integration', 'widget'].map(type => (
-          <button key={type} type="button" aria-pressed={kind === type} onClick={() => setKind(type)}
-            className="border rounded-full px-4 py-1 capitalize cursor-pointer aria-pressed:bg-stone-800 aria-pressed:text-white">
-            {type === 'all' ? 'All' : type + 's'}
-          </button>
-        ))}
+      <div className="registry-tools">
+        <div role="group" aria-label="Filter by type" className="flex flex-wrap gap-2">
+          {['all', 'workflow', 'integration', 'widget'].map(type => (
+            <button key={type} type="button" aria-pressed={kind === type} onClick={() => setKind(type)}>
+              {type === 'all' ? 'All' : type[0].toUpperCase() + type.slice(1) + 's'}
+            </button>
+          ))}
+        </div>
+        <p className="text-sm content-muted" role="status">
+          {matches.length ? `${matches.length} of ${entries.length} entries` : 'No matches. Try fewer words or clear the search.'}
+        </p>
       </div>
-      <p className="my-4 content-muted" role="status">
-        {matches.length ? `${matches.length} of ${entries.length} entries` : 'No matches. Try fewer words or clear the search.'}
-      </p>
-      <ul className="grid gap-4 md:grid-cols-2">
-        {matches.map((workflow) => (
-          <li id={workflow.name} key={workflow.path} className="content-card rounded-xl border p-5 min-w-0">
-            <h2 className="text-xl font-bold">{workflow.title}</h2>
-            <p className="text-sm capitalize">{workflow.kind}{workflow.version && ' · v' + workflow.version}</p>
-            <code className="text-sm content-muted break-all">{workflow.name}</code>
-            {workflow.description && <p className="my-3">{workflow.description}</p>}
-            <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
-              {workflow.guideUrl && <a href={workflow.guideUrl} className="content-link">Workflow guide</a>}
-              <a href={workflow.sourceUrl} className="content-link">View on GitHub</a>
-              <a href={workflow.downloadUrl} className="content-link">Raw {workflow.format}</a>
+      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 items-start">
+        {matches.map(entry => (
+          <li id={entry.name} key={entry.path} className="content-card registry-entry">
+            <div className="flex items-center gap-3">
+              <span className={'tile-symbol ' + entry.kind}>
+                <SymbolIcon name={entry.kind === 'integration' ? 'integration' : entry.kind === 'widget' ? 'widget' : 'workflow'} />
+              </span>
+              <div className="min-w-0">
+                <h2>{entry.title}</h2>
+                <p className="text-sm content-muted capitalize">{entry.kind}{entry.version && ' · v' + entry.version}</p>
+              </div>
             </div>
-            {workflow.version && <p className="mt-3"><code>sir piece install {workflow.name}</code></p>}
-            <details className="mt-4 border-t content-rule pt-3">
-              <summary className="cursor-pointer w-fit">Preview {workflow.format}</summary>
-              <pre className="prose mt-2 overflow-x-auto rounded p-3 text-sm"><code>{workflow.preview}</code></pre>
+            <p className="my-4 content-muted text-[.94rem]">{entry.description}</p>
+            {entry.version ? <InstallCommand name={entry.name} /> : <code className="text-sm">{entry.name}</code>}
+            <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+              {entry.guideUrl && <a href={entry.guideUrl} className="content-link">Workflow guide</a>}
+              <a href={entry.sourceUrl} className="content-link">View on GitHub</a>
+              <a href={entry.downloadUrl} className="content-link">Raw {entry.format}</a>
+            </div>
+            <details>
+              <summary>Preview {entry.format}</summary>
+              <pre className="mt-3 overflow-x-auto rounded-lg p-3 text-xs bg-[#020919]"><code>{entry.preview}</code></pre>
             </details>
           </li>
         ))}

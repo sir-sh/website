@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { SirPortrait } from '@/components/SirPortrait';
 import styles from '../home.module.css';
 
 export const metadata: Metadata = {
@@ -12,19 +13,23 @@ const dashboard = 'https://service.sir.sh/login';
 export default function RemotePage() {
   return (
     <div className="content-page max-w-5xl mx-auto px-4 sm:px-6">
-      <header className="border-b content-rule pb-7">
-        <h1>Sir Remote</h1>
-        <p className="mt-3 text-xl">
-          Check on your workflows from anywhere.
-        </p>
-        <p className="content-muted mt-3 max-w-2xl">
-          Pair your computer with Sir Remote to see whether it&apos;s online, which workflows it shares, and how recent runs ended. Workflows run on your paired computer.
-        </p>
-        <div className="mt-5 flex flex-wrap items-center gap-4">
-          <a className={styles.gold} href={dashboard}>Sign in to Sir Remote</a>
-          <a className="content-link" href="#plans">Compare plans</a>
+      <header className="section-lead border-b content-rule pb-7">
+        <div>
+          <div className={styles.label}>Gateway</div>
+          <h1>Sir Remote</h1>
+          <p className="mt-3 text-xl">
+            Check on your workflows from anywhere.
+          </p>
+          <p className="content-muted mt-3 max-w-2xl">
+            Pair your computer with Sir Remote to see whether it&apos;s online, which workflows it shares, and how recent runs ended. Workflows run on your paired computer.
+          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-4">
+            <a className={styles.primary} href={dashboard}>Sign in to Sir Remote</a>
+            <a className="content-link" href="#plans">Compare plans</a>
+          </div>
+          <p className="content-muted mt-3 text-sm">Sir Remote is currently an invite-only, read-only pilot.</p>
         </div>
-        <p className="content-muted mt-3 text-sm">Sir Remote is currently an invite-only, read-only pilot.</p>
+        <SirPortrait priority />
       </header>
 
       <section className="py-7 border-b content-rule" aria-labelledby="how-it-works">
@@ -58,7 +63,7 @@ export default function RemotePage() {
               <li>At launch, a free hosted account will let you sign in and upgrade. The free plan includes zero device pairing slots.</li>
             </ul>
             <div className="mt-auto pt-5">
-              <Link href="/docs/QUICKSTART" className={styles.ink}>Get started with Sir</Link>
+              <Link href="/docs/QUICKSTART" className={styles.primary}>Get started with Sir</Link>
             </div>
           </article>
 

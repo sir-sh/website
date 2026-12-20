@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
+import { SirPortrait } from '@/components/SirPortrait';
+import { SymbolIcon } from '@/components/Symbol';
 import Link from 'next/link';
 import { DashboardPreview } from '@/components/DashboardPreview';
 import styles from './home.module.css';
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 
 const features = [
   {
-    label: '01 / Registry', image: 'registry', title: 'Start with a workflow.',
+    label: '01 / Registry', image: 'workflow', title: 'Start with a workflow.',
     copy: 'Find a script for a job you repeat. Inspect its YAML, check the permissions it needs and install the revision you reviewed.',
     href: '/workflows', link: 'Browse workflows',
   },
@@ -24,29 +25,29 @@ const features = [
     href: '/docs/QUICKSTART', link: 'Run your first workflow',
   },
   {
-    label: '03 / Gateway', image: 'microphone', title: 'Check in from anywhere.',
+    label: '03 / Gateway', image: 'remote', title: 'Check in from anywhere.',
     copy: 'Sir Remote is the hosted gateway. Its invite-only pilot shows paired computers and the outcomes of workflows you choose to share. Paid access is planned after the pilot.',
     href: '/remote', link: 'Compare local and remote',
   },
-];
+] as const;
 
 export default function Home() {
   return (
     <div className={styles.home}>
       <section className={styles.hero} aria-labelledby="headline">
         <div>
-          <div className={styles.label}>Sir OS &nbsp; / &nbsp; Product preview</div>
-          <h1 id="headline">Meet Sir,<br /><em>your digital butler.</em></h1>
-          <p>One conversation for your whole team of agents. See how Sir will turn a spoken request into local workflows and bring the results back to you.</p>
+          <div className={styles.label}><i /> Local agent workspace</div>
+          <h1 id="headline">Meet Sir.<br /><em>Your digital <br />butler.</em></h1>
+          <p>Talk or type to one assistant. Sir finds a workflow, hands tasks to your agents and brings back the results.</p>
           <div className={styles.links}>
-            <Link href="#demo" className={styles.ink}>Try the demo <span aria-hidden="true">↓</span></Link>
-            <Link href="/docs/QUICKSTART" className={styles.gold}>Install the free CLI</Link>
+            <Link href="/docs/QUICKSTART" className={styles.primary}>Install Sir for free <span aria-hidden="true">↗</span></Link>
+            <Link href="#demo" className={styles.secondary}><SymbolIcon name="play" /> Try the demo</Link>
           </div>
-          <small>Available today for Linux and macOS</small>
+          <small>Free local CLI for Linux and macOS</small>
         </div>
         <div className={styles.portrait}>
-          <Image src="/artwork/sir.webp" width={920} height={920} preload unoptimized
-            alt="Sir, a smiling butler in a black bow tie, illustrated in stippled ink" />
+          <SirPortrait priority />
+          <a href="#demo"><span className={styles.signal} aria-hidden="true"><i /><i /><i /><i /><i /></span>“Sir, what needs my attention today?”</a>
         </div>
       </section>
 
@@ -57,7 +58,7 @@ export default function Home() {
         <h2 id="available">Local workflows, at your service.</h2>
         {features.map(({ image, label, title, copy, link, href }) => (
           <article key={label} className={styles.feature}>
-            <Image src={`/artwork/${image}.webp`} alt="" width={300} height={300} unoptimized />
+            <span className="tile-symbol"><SymbolIcon name={image} /></span>
             <div className={styles.label}>{label}</div>
             <div>
               <h3>{title}</h3>
@@ -69,11 +70,11 @@ export default function Home() {
       </section>
       <section className={styles.closing}>
         <div>
-          <h2>Start with Sir.</h2>
-          <p>Preview an installed workflow before running it.</p>
+          <h2>Preview a run.</h2>
+          <p>Check the steps before Sir runs your installed workflow.</p>
           <code>sir run release-notes --dry-run --input=base=HEAD~1</code>
         </div>
-        <Link href="/docs/QUICKSTART" className={styles.gold}>Installation guide <span aria-hidden="true">→</span></Link>
+        <Link href="/docs/QUICKSTART" className={styles.secondary}>Installation guide <span aria-hidden="true">→</span></Link>
       </section>
     </div>
   );
