@@ -27,7 +27,13 @@
 .console { grid-area:controls; width:min(100%,670px); justify-self:center; padding:0 12px; text-align:center; }
 .suggestions { gap:7px; justify-content:center; flex-wrap:wrap; margin-bottom:15px; }
 .suggestions button,.periods button { border-radius:30px; border:1px solid #294469; padding:8px 13px; font-size:.83rem; background:#0a1930; }
-.composer { border:1px solid #4878b2; padding:7px; border-radius:40px; gap:9px; background:linear-gradient(#0e2243,#071329); box-shadow:inset 0 1px 5px #9accff24,0 8px 32px #0640bf28; }
+.composer { position:relative; isolation:isolate; border:1px solid #4878b2; padding:7px; border-radius:40px; gap:9px; background:linear-gradient(#0e2243,#071329); box-shadow:inset 0 1px 5px #9accff24,0 8px 32px #0640bf28; }
+.composer .beam { position:absolute; inset:-1px; pointer-events:none; --beam-stroke-opacity:3.8; --beam-inner-opacity:1.6; --beam-bloom-opacity:1.4; }
+.composer .beam[data-active]::after {
+  padding:2px;
+  background:linear-gradient(110deg,#30f2cf,#409bff 19%,#ff6288 37%,#ffac51 54%,#795bff 73%,#fb4bd9);
+}
+@media (forced-colors:active) { .composer .beam { display:none; } }
 .composer:focus-within { border-color:#93caff; }
 .composer button { width:48px; height:48px; flex:none; border-radius:50%; display:grid; place-items:center; }
 .composer input { flex:1; min-width:0; padding:9px 5px; font-size:1rem; border-radius:10px; outline-offset:0; }

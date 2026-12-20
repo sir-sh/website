@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { BorderBeam } from 'border-beam';
+import { useMotion } from '@/components/SceneMotion';
 import { SirPortrait } from '@/components/SirPortrait';
 import { SymbolIcon } from '@/components/Symbol';
 import { dismiss, respond, start, type Widget } from './dialogue';
@@ -29,6 +31,7 @@ export function Conversation() {
   const permission = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const voice = useVoice();
+  const motion = useMotion();
   const question = pending || turns.at(-1)?.question;
   const phase = voice.listening ? 'listening' : pending || voice.busy ? 'thinking' : voice.speaking ? 'speaking' :
     writing && draft.trim() ? 'listening' : question ? 'result' : 'idle';
@@ -137,6 +140,14 @@ export function Conversation() {
               setDraft(event.target.value);
             }} />
           <button type="submit" className={styles.send} disabled={!draft.trim()} aria-label="Send message"><SymbolIcon name="send" /></button>
+          {/* Keep the form and its focus intact when visitors pause motion. */}
+          {motion === 'active' && (
+            <BorderBeam className={styles.beam} aria-hidden="true" size="md" colorVariant="colorful"
+              css={'[data-beam="{id}"] { --beam-angle-{id}: 0deg; }'}
+              duration={3.6} borderRadius={40} strength={writing || voice.listening || pending ? 0.9 : 0.65}>
+              <span />
+            </BorderBeam>
+          )}
         </form>
         <div className={styles.options}>
           {voice.speakers && <button type="button" aria-pressed={sound} onClick={() => {
