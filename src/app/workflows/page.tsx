@@ -15,7 +15,8 @@ export default function WorkflowsPage() {
         <div>
           <h1>Sir Registry</h1>
           <p className="content-muted mt-3">
-            Find workflows, agent integrations and widget presets for your local dashboard.
+            Find workflows, agent integrations and dashboard presets. In Sir, open Edit layout and choose Share via registry
+            to export your widgets and sizes. Figures, messages and account details stay local.
           </p>
           <nav aria-label="Registry resources" className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
             <Link href="/docs/QUICKSTART" className="content-link">Quick start</Link>
