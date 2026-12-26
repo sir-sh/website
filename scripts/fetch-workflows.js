@@ -76,24 +76,35 @@ async function buildCatalog(request) {
       const manifest = await (await request(raw + '/' + revision + '/' + path)).text();
       const data = JSON.parse(manifest);
       const { schema, kind, id, version, title, provider, focus, items } = data;
-      const fields = ['schema', 'kind', 'id', 'version', 'title', ...(kind === 'widget' ? ['items'] : ['provider', 'focus'])];
+      const layout = kind === 'widget' && schema === 2;
+      const fields = ['schema', 'kind', 'id', 'version', 'title', ...(kind === 'widget' ? ['items'] : ['provider', 'focus']), ...(layout ? ['layout','wide','compact'] : [])];
       const providers = ['codex', 'claude', 'opencode'];
       const tiles = ['attention', 'clock', 'comparison', 'earnings', 'requests', 'routines', 'today', 'workflows'];
+      if (layout) {
+        const {wide, compact} = data;
+        const sized = Array.isArray(wide) && Array.isArray(compact) ? [...wide,...compact] : null;
+        if (!Array.isArray(items) || !sized || !['auto','board','shelf','split'].includes(data.layout) ||
+            new Set(sized).size !== sized.length || !sized.every(id => items.includes(id))) {
+          throw new Error('Invalid registry piece ' + path);
+        }
+      }
       const valid = kind === 'widget'
-        ? Array.isArray(items) && items.length && new Set(items).size === items.length && items.every(i => tiles.includes(i))
+        ? Array.isArray(items) && items.length && new Set(items).size === items.length && items.every(i => tiles.includes(i) ||
+          (layout && typeof i === 'string' && (['mail','pulls','issues','calendar'].includes(i) || /^(mean|total|peak|change)-[1-7]$/.test(i))))
         : providers.includes(provider) && (!providers.includes(id) || id === provider)
           && !['catalog', 'operations', 'review', 'schedule', 'triage', 'github', 'mail', 'calendar'].includes(id)
           && ['general', 'tests', 'docs'].includes(focus);
       // PHP reads the original bytes. JSON.parse alone conflates 1, 1.0 and 1e0.
       const nonIntegerToken = /:\s*\d+[.eE]/.test(manifest);
-      if (nonIntegerToken || !['integration', 'widget'].includes(kind) || schema !== 1 || path !== 'pieces/' + kind + '/' + id + '.json' ||
+      if (nonIntegerToken || !['integration', 'widget'].includes(kind) || schema !== (layout ? 2 : 1) || path !== 'pieces/' + kind + '/' + id + '.json' ||
           !Number.isSafeInteger(version) || version < 1 || typeof title !== 'string' ||
           version > 2147483647 || !/^[A-Za-z](?:[A-Za-z0-9 ]{0,20}[A-Za-z0-9])?$/.test(title) ||
           typeof id !== 'string' || id.endsWith('-') || !valid || Buffer.byteLength(manifest) !== size ||
           Object.keys(data).some(key => !fields.includes(key)) || manifest.split(':').length !== fields.length + 1) {
         throw new Error('Invalid registry piece ' + path);
       }
-      const description = kind === 'widget' ? 'Dashboard preset · ' + items.join(', ')
+      const description = kind === 'widget' ? 'Dashboard preset · ' + items.map(item =>
+        item.replace(/^(mean|total|peak|change)-(\d)$/, '$1 ($2d)')).join(', ')
         : 'Local ' + provider + ' integration · ' + focus;
       return { kind, id, version, title, description, path, manifest,
         sourceUrl: source + '/blob/' + revision + '/' + path,

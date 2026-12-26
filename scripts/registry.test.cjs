@@ -43,3 +43,14 @@ test('rejects coerced kinds and floating point tokens before delivery to PHP', a
     await assert.rejects(fixture([integration], '100644', encode), /Invalid registry piece/);
   }
 });
+
+test('schema 2 preserves dashboard layout and sizes and rejects unknown data or metrics', async () => {
+  const screen = {...preset,schema:2,layout:'split',items:['earnings','mean-3','peak-7','mail','calendar','pulls','issues'],wide:['earnings'],compact:['mean-3']};
+  const {pieces} = await fixture([screen]);
+  assert.deepEqual(JSON.parse(pieces[0].manifest),screen);
+  for (const bad of [{wide:['clock']},{compact:['earnings']},{wide:null},{layout:'auto-fit'},{token:'secret'},
+    {items:[...screen.items,'total-8']},{items:[...screen.items,['mean-2']]},{schema:1}]) {
+    await assert.rejects(fixture([{...screen,...bad}]),/Invalid registry piece/);
+  }
+  await assert.rejects(fixture([{...integration,schema:2}]),/Invalid registry piece/);
+});
